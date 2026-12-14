@@ -1,6 +1,6 @@
 import { ohioRange, fresh, metroLabel, routes } from "./coverage.js";
 export const brand = "Calculator MCP";
-export const version = "0.5.0";
+export const version = "0.6.0";
 export const production = process.env.NODE_ENV === "production";
 export const host = process.env.HOST || (production ? "0.0.0.0" : "127.0.0.1");
 export function publicOrigin() {
@@ -33,7 +33,7 @@ export const guides: Record<
 > = {
   ohio_sales_tax: [
     "Ohio sales tax",
-    "Add taxable shipping to the price. Multiply by the county and transit rate, round to cents, then add the tax.",
+    "Multiply the unit price by quantity, subtract any seller discount and add taxable shipping. Multiply by the county and transit rate, round to cents, then add the tax.",
     "For a $250 taxable purchase in Franklin County on November 1, 2026, 8% adds $20. The total is $270.",
     "Coverage: " +
       ohioRange +
@@ -59,7 +59,7 @@ export const guides: Record<
     "Maryland take-home pay",
     "Annualize regular wages, apply federal and payroll taxes, then estimate Maryland and county deductions using the residence county and allowances. Divide net wages by pay periods.",
     "A single Baltimore City resident earning $65,000 in 2026 with zero allowances and no deductions has estimated biweekly take-home pay of $1,906.26.",
-    "One job up to $200,000. This is a period average. Credits, overtime premiums and extra withholding are excluded.",
+    "One job up to $200,000. This is a period average. Optional extra withholding and after-tax deductions reduce take-home pay. Credits and overtime premiums are excluded.",
     "https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf",
     irs,
     "https://help.nfc.usda.gov/bulletins/2026/1783003892.htm",
@@ -68,7 +68,7 @@ export const guides: Record<
     "Kentucky take-home pay",
     "Annualize gross wages and deduct federal, payroll and Kentucky taxes. The supplied local rate applies to gross wages.",
     "At $52,000 a year in 2026, a single worker with no deductions and an illustrative 1% local rate takes home about $802.68 a week.",
-    "Confirm your combined occupational rate. Local caps, credits and multiple jobs fall outside this estimate. Annual wages are limited to $200,000.",
+    "Confirm your combined occupational rate. Enter extra withholding and after-tax deductions per pay period. Local caps, credits and multiple jobs fall outside this estimate. Annual wages are limited to $200,000.",
     "https://revenue.ky.gov/Forms/2026%20Withholding%20Formula.pdf",
     irs,
   ],
@@ -94,30 +94,30 @@ export const guides: Record<
     "Roof area and shingle bundles",
     "Multiply footprint by the square root of one plus the squared rise-to-run ratio. Divide by 100 for roofing squares. Apply waste and round the final bundle count up.",
     "A 40 by 30 ft footprint at 6/12 pitch covers about 1,341.64 square feet. With 10% waste and three bundles per square, order 45 bundles.",
-    "Include overhangs. This assumes one uniform pitch.",
+    "Include overhangs in the footprint or specify a uniform extension per side, once. This assumes one uniform pitch.",
     "https://www.roofsquarefootagecalculator.com/",
   ],
   square_foot_price: [
     "Price per square foot",
     "Divide total price by livable area, or multiply a known unit price by area to estimate a total.",
     "A $360,000 property with 1,800 square feet costs $200 per square foot.",
-    "Optional comparisons use " +
+    "Use square feet or square meters. One square foot equals 0.09290304 square meters. Optional comparisons use " +
       metroLabel +
       " median metro listing prices. An individual appraisal also depends on condition and location.",
     "https://www.squarefootpricecalculator.com/",
   ],
   debt_yield: [
     "Debt yield",
-    "Divide annual net operating income by loan principal and multiply by 100. Supplying property value also gives loan-to-value.",
+    "Divide annual net operating income by loan principal and multiply by 100. Property value gives loan-to-value. For a target yield, divide annual income by the target as a decimal. Debt service coverage divides annual income by twelve monthly loan payments.",
     "$120,000 annual NOI divided by a $1,500,000 loan gives an 8% debt yield.",
-    "Use annual operating income before debt service. This metric does not measure the size of monthly payments.",
+    "Use annual operating income before debt service. Debt service assumes fixed monthly payments. Lenders may impose other limits.",
     "https://debtyieldcalculation.com/",
   ],
   blended_rate: [
     "Blended interest rate",
     "Multiply each balance by its annual rate, add these products, then divide by total outstanding balance.",
     "$200,000 at 5% plus $100,000 at 8% gives a blended rate of 6% and $18,000 simple annual interest.",
-    "Use two to ten loans. The annual estimate assumes constant balances and excludes compounding and fees.",
+    "Use two to ten loans. Compare a proposed refinance rate on the same principal. The annual estimate assumes constant balances and excludes compounding and fees.",
     "https://blendedratecalculator.net/",
   ],
 };

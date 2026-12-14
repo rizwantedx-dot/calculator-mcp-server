@@ -40,24 +40,27 @@ export function makeServer() {
       title: "Debt Yield Calculator",
       annotations,
       description:
-        "Calculate commercial loan debt yield from annual net operating income and loan balance. Include property value for LTV.",
+        "Calculate commercial loan debt yield from annual net operating income and loan balance. Include property value for LTV, target yield for loan sizing, or APR and years for DSCR.",
       inputSchema: z.strictObject({
         net_operating_income: money.describe("Annual NOI, USD"),
         loan_amount: money.describe("Loan balance, USD"),
+        min_debt_yield_percent:n.min(.01).max(100).optional().describe("Target debt yield for maximum loan sizing"),
+        interest_rate_percent:n.min(0).max(100).optional().describe("Fixed nominal annual percent for DSCR"),
+        amortization_years:n.int().min(1).max(60).optional().describe("Years of monthly amortization for DSCR"),
         property_value: money.optional().describe("Property value, USD"),
       }),
       outputSchema: {
         ...common,
-        result: z.object({ debt_yield_percent: n, ltv_percent: n.optional() }),
+        result: z.object({annual_debt_service:n.optional(),dscr:n.optional(),max_loan_by_yield:n.optional(), debt_yield_percent: n, ltv_percent: n.optional() }),
       },
     },
-    (x) =>
+    (x) => (x.interest_rate_percent===undefined)!==(x.amortization_years===undefined)?error("Provide both the interest rate and amortization years for DSCR."):
       answer(
         "debt_yield",
         "Debt Yield Calculator",
         "debtyieldcalculation.com",
-        calc.debt(x.net_operating_income, x.loan_amount, x.property_value),
-        ["NOI is annual."],
+        calc.debt(x.net_operating_income, x.loan_amount, x.property_value,x.min_debt_yield_percent,x.interest_rate_percent,x.amortization_years),
+        ["NOI is annual.",...(x.amortization_years?["Level monthly principal and interest payments."]:[])],
       ),
   );
 
@@ -69,7 +72,7 @@ export function makeServer() {
       description:
         "Calculate the balance-weighted annual interest rate and simple annual interest for two to ten loans.",
       inputSchema: z.strictObject({
-        loans: z
+        refinance_term_years:n.int().min(1).max(60).optional().describe("Years for a fixed monthly refinance payment. Requires a proposed rate."),refinance_rate_percent:n.min(0).max(100).optional().describe("Compare a proposed rate on the same balance before fees"),loans: z
           .array(
             z.strictObject({
               balance: money.describe("Outstanding USD"),
@@ -87,18 +90,18 @@ export function makeServer() {
         result: z.object({
           total_balance: n,
           blended_rate_percent: n,
-          annual_interest: n,
+          annual_interest: n,refinance_monthly_payment:n.optional(),refinance_annual_interest:n.optional(),annual_interest_savings:n.optional(),
         }),
       },
     },
-    (x) =>
+    (x) =>x.refinance_term_years&&x.refinance_rate_percent===undefined?error("What annual refinance rate should I use?"):
       answer(
         "blended_rate",
         "Blended Rate Calculator",
         "blendedratecalculator.net",
-        calc.blended(x.loans),
+        calc.blended(x.loans,x.refinance_rate_percent,x.refinance_term_years),
         [
-          "Balances and rates stay constant. Interest excludes compounding and fees.",
+          "Balances and rates stay constant. Interest excludes compounding and fees. Negative savings mean higher interest.",
         ],
       ),
   );
@@ -109,7 +112,7 @@ export function makeServer() {
       title: "Square Foot Price Calculator",
       annotations,
       description:
-        "Divide total price by area or estimate total property price from a unit price. Optional dated US metro listing benchmarks.",
+        "Give area in square feet or square meters. Divide total price by area or estimate total property price from a unit price. Optional dated US metro listing benchmarks.",
       inputSchema: z.strictObject({
         mode: z
           .enum(["price_per_sq_ft", "total_price"])
@@ -118,7 +121,7 @@ export function makeServer() {
         area_sq_ft: n
           .min(0.01)
           .max(1e9)
-          .describe("Livable area in square feet"),
+          .optional().describe("Livable area in square feet. Provide one area unit only."),area_sq_m:n.min(.01).max(90000000).optional(),
         total_price: money.optional(),
         price_per_sq_ft: money.max(1e6).optional(),
         city: z.string().trim().min(1).max(100).optional(),
@@ -128,7 +131,7 @@ export function makeServer() {
         result: z.object({
           total_price: n,
           price_per_sq_ft: n,
-          area_sq_ft: n,
+          area_sq_ft: n,area_sq_m:n.optional(),price_per_sq_m:n.optional(),
           city_benchmark_per_sq_ft: n.optional(),
           benchmark_date: z.string().optional(),
           benchmark_metro: z.string().optional(),
@@ -151,7 +154,10 @@ export function makeServer() {
               : "What is the total property price? Leave the unit price blank."
             : "Please give either the total property price or the price per square foot, but not both.",
         );
-      const basic = calc.price(x.area_sq_ft, input, reverse);
+      if((x.area_sq_m===undefined)===(x.area_sq_ft===undefined))return error("Supply exactly one area in square feet or square meters.")
+      const area=x.area_sq_ft??calc.fromMeters(x.area_sq_m!)
+      const price=calc.price(area,input,reverse)
+      const basic={...price,area_sq_ft:Number(area.toFixed(6)),...(x.area_sq_m?calc.metric(area,price.total_price):{})}
       const norm = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "");
       const metro =
         x.city && today() <= fresh.metroThrough
@@ -202,11 +208,11 @@ export function makeServer() {
       title: "Roof Square Footage Calculator",
       annotations,
       description:
-        "Estimate roof area, roofing squares and whole shingle bundles for a simple uniform pitch. Include overhangs in the dimensions.",
+        "Estimate roof area, roofing squares and whole shingle bundles for a simple uniform pitch. Use overall dimensions or add uniform overhang separately.",
       inputSchema: z.strictObject({
-        length_ft: dimension.describe("Length in feet, including overhangs"),
-        width_ft: dimension.describe("Width in feet, including overhangs"),
-        pitch: z
+        length_ft: dimension.describe("Length in feet, excluding separately supplied overhangs"),
+        width_ft: dimension.describe("Width in feet, excluding separately supplied overhangs"),
+        overhang_ft:n.min(0).max(50).optional().describe("Uniform extension on each of four sides in feet. Omit if included in dimensions."),pitch: z
           .string()
           .regex(/^(?:[0-9]|1[0-9]|2[0-4])\s*[/:]\s*12$/)
           .optional()
@@ -243,9 +249,9 @@ export function makeServer() {
         "roof_square_footage",
         "Roof Square Footage Calculator",
         "roofsquarefootagecalculator.com",
-        calc.roof(x.length_ft, x.width_ft, parseInt(pitch, 10), waste, bundles),
+        calc.roof(x.length_ft, x.width_ft, parseInt(pitch, 10), waste, bundles,x.overhang_ft),
         [
-          "Uniform " + pitch + " pitch. Dimensions include overhangs.",
+          "Uniform " + pitch + " pitch. "+(x.overhang_ft?x.overhang_ft+" ft added per side.":"Dimensions include overhangs."),
           waste + "% waste and " + bundles + " bundles per square.",
         ],
       );

@@ -1,6 +1,6 @@
 {
   "name": "calculator-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Ten calculator tools for MCP clients with a local browser interface and Streamable HTTP",
   "main": "server.js",
   "scripts": {

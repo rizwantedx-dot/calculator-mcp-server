@@ -44,65 +44,82 @@
         </div>
       </div>
       <div class="links">
-        <a href="#connect">Setup guide</a><a href="#library">Calculators</a
-        ><a href="#methods">Sources</a>
+        <a href="#connect">Connect your AI</a
+        ><a href="#library">Browse calculators ↓</a
+        ><a
+          class="git"
+          href="https://github.com/rizwantedx-dot/calculator-mcp-server"
+          >GitHub ↗</a
+        >
       </div>
     </div>
-    <main id="library">
-      <p class="kicker">CALCULATOR LIBRARY &nbsp; / &nbsp; 10 TOOLS</p>
-      <h2>What would you like to calculate?</h2>
-      <p>
-        Try a worked example or enter your own numbers. All amounts are in US
-        dollars.
-      </p>
-      <div class="desk">
-        <nav aria-label="Calculators" id="tools"></nav>
-        <section>
-          <h2 id="title">Loading calculators…</h2>
-          <p id="detail"></p>
-          <form>
-            <div id="inputs"></div>
-            <div class="actions">
-              <button id="submit" type="submit" disabled>Calculate →</button
-              ><button type="button" id="reset">Reset example</button>
-            </div>
-          </form>
-        </section>
-        <aside aria-live="polite" id="answer">
-          <h2>Your result</h2>
-          <p>Select a calculator to begin.</p>
-        </aside>
-      </div>
-      <section id="connect">
-        <h2>Use Calculator MCP in an AI client</h2>
-        <p>
-          Choose Streamable HTTP. Copy the endpoint below and refresh the tools.
-          No API key is required.
-        </p>
-        <div class="actions">
-          <code id="endpoint"></code><button id="copy">Copy endpoint</button>
+    <main>
+      <div id="library">
+        <div class="heading">
+          <div>
+            <p class="kicker">10 TOOLS &nbsp; / &nbsp; 9 WEBSITES</p>
+            <h2>Find a calculator</h2>
+          </div>
+          <input
+            type="search"
+            id="search"
+            placeholder="Search by topic or task"
+            aria-label="Search calculators"
+          />
         </div>
-        <div class="actions">
+        <div
+          id="filters"
+          class="choices"
+          role="group"
+          aria-label="Categories"
+        ></div>
+        <div class="directory"><!--cards--></div>
+        <p id="empty" hidden>
+          No matches. Try a different search or
+          <button id="showall">Show all calculators</button>
+        </p>
+        <output class="sr" id="count"></output>
+      </div>
+      <dialog aria-labelledby="prompt-title">
+        <button id="close" aria-label="Close prompt">×</button>
+        <p class="kicker">EXAMPLE PROMPT</p>
+        <h2 id="prompt-title"></h2>
+        <blockquote id="sample"></blockquote>
+        <button id="copy-sample">Copy prompt</button>
+        <a href="#connect" id="setup-link">Set up your AI</a>
+      </dialog>
+      <section id="connect">
+        <h2>Connect your AI assistant</h2>
+        <p>
+          Choose your app to get its setup instructions. No API key required.
+        </p>
+        <div id="clients" class="choices" role="group" aria-label="Choose your client"></div><div class="actions">
+          <code id="endpoint"></code><button id="copy">Copy server URL</button>
           <button id="check-connection">Test this server</button
           ><output id="check-result" aria-live="polite"></output>
         </div>
-        <p id="connection-note"></p>
-        <details>
-          <summary>ChatGPT and Claude</summary>
+
+<p id="connection-note"></p>        <details>
+          <summary>ChatGPT</summary>
           <p>
             In ChatGPT, choose Add custom MCP server if your workspace supports
-            it. In Claude, open Connectors and add a custom connector. Name it
-            Calculator MCP and paste the public HTTPS endpoint. Review the tools
-            before connecting.
+            it. Name it Calculator MCP and paste the public HTTPS endpoint.
+            Review the tools before connecting.
           </p>
           <a
             href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
-            >ChatGPT instructions</a
+            >ChatGPT instructions ↗</a
           >
-          ·
+        </details>
+        <details>
+          <summary>Claude</summary>
+          <p>
+            Open Connectors, add a custom connector and paste the public HTTPS
+            server URL. Review the tools before connecting.
+          </p>
           <a
             href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities"
-            >Claude instructions</a
+            >Claude instructions ↗</a
           >
         </details>
         <details>
@@ -144,13 +161,16 @@
           </p>
         </details>
         <details>
-          <summary>VS Code and Cursor</summary>
+          <summary>VS Code</summary>
           <p>
             <a id="vscode">Add to VS Code ↗</a> or merge the following into
             <code>.vscode/mcp.json</code>.
           </p>
           <pre id="vsconfig"></pre>
           <button id="copyvs">Copy VS Code config</button>
+        </details>
+        <details>
+          <summary>Cursor</summary>
           <p>
             For Cursor, merge this entry into <code>.cursor/mcp.json</code>.
           </p>
@@ -158,21 +178,7 @@
           <button id="copycursor">Copy Cursor config</button>
         </details>
       </section>
-      <section id="try">
-        <h2>Try it in your AI chat</h2>
-        <p>
-          After connecting, copy a sample question. Replace the example numbers
-          with your own.
-        </p>
-        <label
-          >Choose a calculation<select id="prompt-tool">
-            <!--questions-->
-          </select></label
-        >
-        <!--prompts-->
-        <blockquote id="question"></blockquote>
-        <button id="copyquestion">Copy example question</button>
-      </section>
+      <!--playground-->
       <section id="methods">
         <h2>Methods and sources</h2>
         <p>

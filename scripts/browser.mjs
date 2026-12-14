@@ -15,6 +15,40 @@ try {
   page.setDefaultTimeout(3000);
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(base);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  assert.equal(await page.locator("article").count(), 10);
+  assert.equal(await page.locator("form").count(), 0);
+  await page.locator("#search").fill("boat");
+  assert.equal(await page.locator("article:visible").count(), 1);
+  await page.locator("article:visible button").click();
+  await page.locator("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#search").fill("unknownxyz");
+  await page.locator("#showall").click();
+  await page.locator("#filters").getByText("Tax", { exact: true }).click();
+  assert.equal(await page.locator("article:visible").count(), 2);
+  assert.equal(
+    new URL(
+      await page.locator("#ohio_sales_tax_reverse .open").getAttribute("href"),
+    ).searchParams.get("mode"),
+    "reverse",
+  );
+  for (const button of await page.locator("#clients button").all()) {
+    await button.click();
+    assert.equal(await page.locator("#connect details:visible").count(), 1);
+  }
+  assert.equal(await page.locator("#clients button").count(), 7);
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  assert.deepEqual(errors, []);
+  await page.goto(base + "/playground");
   await page.waitForSelector("nav button");
   const link = await page.locator("#vscode").getAttribute("href");
   assert.equal(
@@ -52,23 +86,30 @@ try {
   await page.getByRole("button", { name: "Remove last loan" }).click();
   assert.equal(await page.locator("#inputs input").count(), 4);
   assert.equal(await page.locator("nav button").count(), 10);
-  await page.getByRole("button",{name:"Ohio Sales Tax", exact:true}).click()
-  await page.locator('[name="zip"]').fill('43017')
-  assert.match(await page.locator('#zip-feedback').innerText(),/Delaware.*Franklin.*Union/)
-  await page.locator('[name="county"]').fill("Delaware")
-  assert.ok(await page.locator('[name="transit"]').isVisible())
-  await page.locator('[name="zip"]').fill('43215')
-  await page.locator('#submit').click()
-  await page.waitForSelector('#answer dl')
-  assert.match(await page.locator('#answer').innerText(),/Franklin County/)
-  await page.getByRole('button',{name:'Boat Shipping Route Estimates'}).click()
-  await page.locator('[name="from_city"]').selectOption('Orlando, FL')
-  assert.equal(await page.locator('[name="to_city"] option').count(),2)
-  await page.locator('[name="from_city"]').selectOption('Annapolis, MD')
-  await page.locator('[name="to_city"]').selectOption('Boston, MA')
-  await page.locator('#submit').click()
-  await page.waitForSelector('#answer dl')
-  assert.match(await page.locator('#answer').innerText(),/427 mi/)
+  await page
+    .getByRole("button", { name: "Ohio Sales Tax", exact: true })
+    .click();
+  await page.locator('[name="zip"]').fill("43017");
+  assert.match(
+    await page.locator("#zip-feedback").innerText(),
+    /Delaware.*Franklin.*Union/,
+  );
+  await page.locator('[name="county"]').fill("Delaware");
+  assert.ok(await page.locator('[name="transit"]').isVisible());
+  await page.locator('[name="zip"]').fill("43215");
+  await page.locator("#submit").click();
+  await page.waitForSelector("#answer dl");
+  assert.match(await page.locator("#answer").innerText(), /Franklin County/);
+  await page
+    .getByRole("button", { name: "Boat Shipping Route Estimates" })
+    .click();
+  await page.locator('[name="from_city"]').selectOption("Orlando, FL");
+  assert.equal(await page.locator('[name="to_city"] option').count(), 2);
+  await page.locator('[name="from_city"]').selectOption("Annapolis, MD");
+  await page.locator('[name="to_city"]').selectOption("Boston, MA");
+  await page.locator("#submit").click();
+  await page.waitForSelector("#answer dl");
+  assert.match(await page.locator("#answer").innerText(), /427 mi/);
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 });
     for (const button of await page.locator("nav button").all()) {

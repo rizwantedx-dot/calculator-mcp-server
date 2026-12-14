@@ -60,11 +60,11 @@ export function answer(
   const source_url =
     "https://" +
     site +
-    "?utm_source=mcp&utm_medium=ai_tool&utm_campaign=" +
+    (tool==="ohio_sales_tax_reverse"?"?mode=reverse&":"?")+"utm_source=mcp&utm_medium=ai_tool&utm_campaign=" +
     tool;
   const breakdown = Object.entries(result).flatMap(([key, value]) => {
     if (typeof value !== "number") return [];
-    const unit = key.endsWith("percent")
+    const unit = key==="price_per_sq_m"?"USD/m²":key==="area_sq_m"?"m²":key==="dscr"?"×":key.endsWith("percent")
       ? "%"
       : key.includes("per_sq_ft")
         ? "USD/ft²"
