@@ -1,3 +1,4 @@
+import { brand, version, publicOrigin, toolPath } from "./catalog.js";
 import { z } from "zod";
 export const annotations = {
   readOnlyHint: true,
@@ -8,6 +9,7 @@ export const annotations = {
 export const money = z.number().min(0.01).max(1e10).multipleOf(0.01);
 export const common = {
   tool: z.string(),
+  citation: z.object({ title: z.string(), url: z.url(), version: z.string() }),
   breakdown: z.array(
     z.object({ label: z.string(), value: z.number(), unit: z.string() }),
   ),
@@ -90,6 +92,11 @@ export function answer(
         : value + unit),
   );
   const sources = data ? [data.url, ...(data.other ?? [])] : [];
+  const citation = {
+    title: brand + " — " + title,
+    url: publicOrigin() + toolPath(tool),
+    version,
+  };
   const text = [
     headline,
     ...lines,
@@ -97,13 +104,15 @@ export function answer(
     disclaimer,
     data ? data.name + " · " + data.date : "Formula reviewed 2026-12-14",
     ...sources,
-    source_url,
+    "Method: [" + citation.title + "](" + citation.url + ")",
+    "Full calculator: " + source_url,
   ]
     .filter(Boolean)
     .join("\n");
   return {
     structuredContent: {
       tool,
+      citation,
       result,
       breakdown,
       assumptions,
@@ -112,7 +121,7 @@ export function answer(
       data_updated: data ? (data.updated ?? "2026-12-14") : null,
       data_effective_date: data?.date ?? null,
       last_verified: "2026-12-14",
-      calculation_version: "0.2.0",
+      calculation_version: version,
       data_source: data?.name ?? null,
       data_source_url: data?.url ?? null,
       sources,

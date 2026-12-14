@@ -1,4 +1,4 @@
-# Calculator MCP Server data and model boundaries
+# Calculator MCP data and model boundaries
 
 Snapshot reviewed December 14, 2026. The developer preview does not fetch data during a calculation. Treat snapshot dates as collection dates unless an underlying period is given.
 

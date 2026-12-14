@@ -3,18 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Calculator MCP Server | Tax, Paycheck, Loan and Property Tools</title>
-    <meta name="description" content="Connect ten calculators to an MCP client or try an example for Ohio sales tax, take-home pay, car financing, boat shipping, real estate and roofing." />
+    <!--metadata-->
+    <link rel="icon" href="/icon.svg" />
+    <title>Calculator MCP | Tax, Paycheck, Loan and Property Tools</title>
+    <meta
+      name="description"
+      content="Connect ten calculators to an MCP client or try an example for Ohio sales tax, take-home pay, car financing, boat shipping, real estate and roofing."
+    />
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
     <header>
-      <strong><span>∑</span> Calculator MCP Server</strong
+      <strong><span>∑</span> Calculator MCP</strong
       ><a href="#connect">Connect to AI ↗</a>
     </header>
     <main>
-      <p class="kicker">CALCULATOR LIBRARY &nbsp; / &nbsp; LOCAL PREVIEW</p>
+      <p class="kicker">CALCULATOR LIBRARY &nbsp; / &nbsp; 10 TOOLS</p>
       <h1>What would you like to calculate?</h1>
       <p>
         Try a worked example or enter your own numbers. All amounts are in US
@@ -39,10 +44,10 @@
         </aside>
       </div>
       <section id="connect">
-        <h2>Use Calculator MCP Server in an AI client</h2>
+        <h2>Use Calculator MCP in an AI client</h2>
         <p>
-          Choose a Streamable HTTP connection in an MCP client running on this
-          computer. Paste this endpoint and refresh its tools.
+          Choose Streamable HTTP. Copy the endpoint below and refresh the tools.
+          No API key is required.
         </p>
         <div class="actions">
           <code id="endpoint"></code><button id="copy">Copy endpoint</button>
@@ -51,15 +56,57 @@
           Try asking “What was the tax on a $250 purchase in Franklin County,
           Ohio on November 1, 2026?”
         </p>
+        <p id="connection-note"></p>
+        <details>
+          <summary>ChatGPT and Claude</summary>
+          <p>
+            In ChatGPT, choose Add custom MCP server if your workspace supports
+            it. In Claude, open Connectors and add a custom connector. Name it
+            Calculator MCP and paste the public HTTPS endpoint. Review the tools
+            before connecting.
+          </p>
+          <a
+            href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
+            >ChatGPT instructions</a
+          >
+          ·
+          <a
+            href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities"
+            >Claude instructions</a
+          >
+        </details>
+        <details>
+          <summary>VS Code and Cursor</summary>
+          <p>
+            <a id="vscode">Add to VS Code ↗</a> or merge the following into
+            <code>.vscode/mcp.json</code>.
+          </p>
+          <pre id="vsconfig"></pre>
+          <button id="copyvs">Copy VS Code config</button>
+          <p>
+            For Cursor, merge this entry into <code>.cursor/mcp.json</code>.
+          </p>
+          <pre id="cursorconfig"></pre>
+          <button id="copycursor">Copy Cursor config</button>
+        </details>
+      </section>
+      <section id="methods">
+        <h2>Methods and sources</h2>
         <p>
-          Hosted AI clients need a reachable HTTPS endpoint. This preview runs
-          locally. Calculation inputs go to this server. The app saves daily
-          call counts only.
+          Each page explains the calculation with a worked example. Share a
+          method without sharing your numbers.
         </p>
+        <div class="methods"><!--methods--></div>
       </section>
       <footer>
-        Calculator MCP Server · Planning estimates only. Check assumptions and source dates
-        before relying on a result.
+        <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·
+        <a href="https://github.com/rizwantedx-dot/calculator-mcp-server"
+          >GitHub</a
+        >
+        <p>
+          Calculator MCP · Planning estimates only. Check assumptions and source
+          dates.
+        </p>
       </footer>
     </main>
   </body>

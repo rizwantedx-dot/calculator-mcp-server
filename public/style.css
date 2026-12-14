@@ -229,3 +229,32 @@ aside button {
 label[hidden] {
   display: none;
 }
+
+.methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.guide {
+  max-width: 760px;
+  line-height: 1.7;
+  padding-top: 40px;
+}
+.guide h2,
+details {
+  margin-top: 24px;
+}
+summary {
+  font-size: 16px;
+  color: #164a41;
+  font-weight: 650;
+  cursor: pointer;
+}
+pre {
+  background: #f3f6f4;
+  padding: 14px;
+  overflow: auto;
+}
+#methods {
+  margin-bottom: 28px;
+}

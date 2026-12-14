@@ -1,14 +1,15 @@
 {
-  "name": "calculator-mcp-server",
-  "version": "0.2.0",
+  "name": "calculator-mcp",
+  "version": "0.3.0",
   "description": "Ten calculator tools for MCP clients with a local browser interface and Streamable HTTP",
-  "main": "dist/server.js",
+  "main": "server.js",
   "scripts": {
     "test": "vitest run",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node server.js",
     "dev": "tsx src/server.ts",
-    "test:browser": "npm run build && node scripts/browser.mjs"
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "keywords": [],
   "author": "",

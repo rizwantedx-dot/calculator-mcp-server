@@ -1,3 +1,4 @@
+import { brand, version, publicOrigin } from "./catalog.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as calc from "./calc.js";
@@ -16,7 +17,18 @@ import metros from "./data/metros.json" with { type: "json" };
 const n = z.number();
 const dimension = n.min(0.01).max(100000);
 export function makeServer() {
-  const server = new McpServer({ name: "calculator-mcp-server", version: "0.2.0" });
+  const server = new McpServer(
+    {
+      name: "calculator-mcp",
+      title: brand,
+      version,
+      websiteUrl: publicOrigin(),
+    },
+    {
+      instructions:
+        "Ask for missing details. Each result includes a method reference and, where applicable, underlying sources.",
+    },
+  );
   server.registerTool(
     "debt_yield",
     {

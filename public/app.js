@@ -288,6 +288,9 @@ form.onsubmit = async (e) => {
       add(box, "a", r.data_source + " · " + r.data_effective_date + " ↗").href =
         r.data_source_url;
     add(box, "a", "Full calculator ↗").href = r.source_url;
+    add(box, "a", "Method and sources ↗").href = new URL(
+      r.citation.url,
+    ).pathname;
     const summary =
       box.innerText +
       "\n" +
@@ -321,3 +324,27 @@ rpc("tools/list")
   .catch((err) => {
     el("title").textContent = err.message;
   });
+
+el("connection-note").textContent =
+  location.protocol === "https:"
+    ? "Check your client’s connector permissions. This server receives your inputs to calculate results."
+    : "This local URL works only on this computer. Hosted AI clients need a public HTTPS endpoint.";
+const serverConfig = { name: "calculator-mcp", type: "http", url: endpoint };
+el("vscode").href =
+  "vscode:mcp/install?" + encodeURIComponent(JSON.stringify(serverConfig));
+for (const [id, config] of Object.entries({
+  vs: { servers: { "calculator-mcp": { type: "http", url: endpoint } } },
+  cursor: { mcpServers: { "calculator-mcp": { url: endpoint } } },
+})) {
+  const text = JSON.stringify(config, null, 2);
+  el(id + "config").textContent = text;
+  const button = el("copy" + id);
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied ✓";
+    } catch {
+      button.textContent = "Select the text above to copy";
+    }
+  };
+}

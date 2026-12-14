@@ -1,0 +1,44 @@
+# Calculator MCP on Hostinger Unlimited
+
+Use a Node.js Web App, not static hosting. [Hostinger deployment instructions](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/).
+
+## hPanel settings
+
+Create a Web App under Websites. Test first on a temporary HTTPS domain. Choose one deployment method.
+
+| Setting | GitHub import | Upload archive |
+|---|---|---|
+| Source | https://github.com/rizwantedx-dot/calculator-mcp-server · main | Calculator-MCP-Hostinger.zip |
+| Framework | Express | Express |
+| Node | 24.x | 24.x |
+| Root | Repository root | Archive root |
+| Package manager | npm | npm |
+| Install | npm ci --include=dev | npm ci --omit=dev |
+| Build | npm run build | Already compiled. Leave build empty or use npm run build to check files. |
+| Entry | server.js | server.js |
+| Start if requested | npm start | npm start |
+
+The build requires TypeScript. If only a build command is available on the Git import, use `npm ci --include=dev && npm run build`. Keep the project root, public and dist together. The ZIP is a separate deployment option and has no Git auto-deploy. Only enable automatic deployment after the branch has required checks.
+
+## Environment
+
+Set these variables in hPanel. For staging replace PUBLIC_ORIGIN with the exact temporary HTTPS origin, without a trailing slash. Do not override the platform PORT.
+
+```dotenv
+NODE_ENV=production
+HOST=0.0.0.0
+PUBLIC_ORIGIN=https://calculatormcp.store
+RATE_LIMIT_PER_MINUTE=60
+DAILY_REQUEST_CAP=5000
+```
+
+Node 24 must support node:sqlite. Production uses the app account's home directory for .calculator-mcp.sqlite. Verify write access and persistence after a redeploy. Set QUOTA_DB to a separate writable absolute path outside the public folder for each environment sharing a home directory. Use shared transactional storage if instances run across machines. Only aggregate dates and counts are stored.
+
+By default Express uses the direct peer IP. Confirm with Hostinger which reverse proxy addresses are trusted and whether they replace forwarded headers. Configure TRUSTED_PROXIES only with verified comma-separated IPs or CIDRs. Test two clients and confirm independent limits. Otherwise a shared proxy can consume the whole per-IP allowance. ALLOWED_ORIGINS can list additional exact trusted browser origins. Native clients can omit Origin.
+
+## Go live
+
+1. Check the staging origin with `npm run smoke -- https://YOUR-STAGING-HOST` from the source checkout. The test consumes one synthetic calculation. Check all examples, origin rejection and data coverage before announcing availability.
+2. After registration, connect calculatormcp.store in hPanel. Use the DNS values shown for this app. Enable TLS and force HTTPS. If using Cloudflare, use strict TLS, bypass cache on /mcp and /health and avoid interactive challenges on /mcp. Redirect www to the canonical origin.
+3. Set PUBLIC_ORIGIN to the final origin and redeploy. Run `npm run smoke -- https://calculatormcp.store`. Verify the setup links, review privacy and terms, and test real AI clients before directory submission.
+4. Monitor /health and quota warnings. Review Q4 rates, boat estimates and metro coverage before January 2027. For rollback, redeploy a previously tested revision or archive while retaining the quota file. Check health and run smoke tests again.

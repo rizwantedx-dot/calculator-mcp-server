@@ -1,3 +1,7 @@
+import { host, production, publicOrigin, version } from "./catalog.js";
+import { pages } from "./pages.js";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -7,7 +11,9 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { makeServer } from "./mcp-server.js";
 
 export function createApp(
-  file = "calculator-mcp-server.sqlite",
+  file = production
+    ? join(homedir(), ".calculator-mcp.sqlite")
+    : "calculator-mcp.sqlite",
   cap = Number(process.env.DAILY_REQUEST_CAP ?? 5000),
 ) {
   if (!Number.isSafeInteger(cap) || cap < 1) throw Error("Invalid daily cap");
@@ -31,7 +37,7 @@ export function createApp(
   );
   app.use((req, res, next) => {
     if (
-      (process.env.HOST ?? "127.0.0.1") === "127.0.0.1" &&
+      host === "127.0.0.1" &&
       !["127.0.0.1", "localhost"].includes(req.hostname)
     ) {
       res.sendStatus(403);
@@ -39,17 +45,35 @@ export function createApp(
     }
     next();
   });
+  if (process.env.TRUSTED_PROXIES)
+    app.set(
+      "trust proxy",
+      process.env.TRUSTED_PROXIES.split(",").map((v) => v.trim()),
+    );
+  pages(app);
   app.get("/health", (_, res) => {
-    res.json({ status: "ok" });
+    res.set("Cache-Control", "no-store");
+    try {
+      db.prepare("SELECT 1 FROM quota LIMIT 1").get();
+      res.json({ status: "ok", version });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
   });
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   const port = process.env.PORT ?? 8788;
-  const origins = (
-    process.env.ALLOWED_ORIGINS ??
-    "http://127.0.0.1:" + port + ",http://localhost:" + port
-  )
-    .split(",")
-    .filter(Boolean);
+  const origins = [
+    publicOrigin(),
+    ...(
+      process.env.ALLOWED_ORIGINS ??
+      (production
+        ? ""
+        : "http://127.0.0.1:" + port + ",http://localhost:" + port)
+    )
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+  ];
   app.use(
     "/mcp",
     (req, res, next) => {
@@ -126,13 +150,13 @@ export function createApp(
   return { app, close: () => db.close() };
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+export function start() {
   const port = Number(process.env.PORT ?? 8788);
-  const host = process.env.HOST ?? "127.0.0.1";
+
   createApp(process.env.QUOTA_DB).app.listen(port, host, () =>
-    console.log("Calculator MCP Server listening on " + host + ":" + port),
+    console.log("Calculator MCP listening on " + host + ":" + port),
   );
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  start();

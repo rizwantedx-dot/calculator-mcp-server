@@ -111,7 +111,7 @@ test("real MCP client discovers and validates every enabled tool", async () => {
 });
 
 test("HTTP safeguards and atomic quota across restarts", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "calculator-mcp-server-"));
+  const dir = mkdtempSync(join(tmpdir(), "calculator-mcp-"));
   try {
     for (let i = 0; i < 2; i++) {
       const { url, stop } = await start(join(dir, "quota.sqlite"), 1);
@@ -150,5 +150,58 @@ test("HTTP safeguards and atomic quota across restarts", async () => {
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("method pages and citation links use the configured HTTPS origin without inputs", async () => {
+  const before = process.env.PUBLIC_ORIGIN;
+  process.env.PUBLIC_ORIGIN = "https://calculatormcp.store";
+  const { url, stop } = await start();
+  try {
+    const get = async (path: string) =>
+      (await fetch(new URL(path, url))).text();
+    const home = await get("/");
+    expect(home).toContain("Calculator MCP");
+    const sitemap = await get("/sitemap.xml");
+    const docs = [
+      ...sitemap.matchAll(
+        /<loc>https:\/\/calculatormcp\.store(\/tools\/[^<]+)<\/loc>/g,
+      ),
+    ];
+    expect(docs).toHaveLength(10);
+    for (const [, path] of docs) {
+      expect(home).toContain(path);
+      const doc = await get(path);
+      expect(doc).toContain("Worked example");
+      expect(doc).toContain("https://calculatormcp.store" + path);
+    }
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Origin: process.env.PUBLIC_ORIGIN,
+        Accept: "application/json, text/event-stream",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: {
+          name: "debt_yield",
+          arguments: { loan_amount: 7654321, net_operating_income: 25000 },
+        },
+      }),
+    });
+    const { result } = await response.json();
+    expect(result.structuredContent.citation.url).toBe(
+      "https://calculatormcp.store/tools/debt-yield",
+    );
+    expect(result.content[0].text).toContain(
+      result.structuredContent.citation.url,
+    );
+  } finally {
+    if (before === undefined) delete process.env.PUBLIC_ORIGIN;
+    else process.env.PUBLIC_ORIGIN = before;
+    await stop();
   }
 });

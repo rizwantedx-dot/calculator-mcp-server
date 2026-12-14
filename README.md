@@ -1,8 +1,16 @@
-# Calculator MCP Server
+# Calculator MCP
 
 A local TypeScript MCP server with ten calculators for sales tax, take-home pay, car financing, boat freight, real estate, loans and roofing. Connect over Streamable HTTP or use the included browser interface. No API key required.
 
 After starting the server, open [the preview](http://127.0.0.1:8788/) for editable examples and copyable results. The browser sends the same tool calls as an MCP client. Inputs stay out of the URL. Links to calculator websites include the tool name in campaign tags.
+
+## Connect a client
+
+The planned public endpoint is `https://calculatormcp.store/mcp`. Until deployment, use the local URL below. The [connection panel](http://127.0.0.1:8788/#connect) provides a VS Code installation link, copyable Cursor and VS Code configurations, and ChatGPT and Claude setup guidance.
+
+Each successful response includes `citation.title`, `citation.url` and `citation.version` for the method. The method URL contains no calculation inputs. Use data sources to verify underlying rates. The AI client decides which links to display.
+
+See [Hostinger Unlimited deployment](HOSTINGER.md) for GitHub import, archive upload and smoke tests.
 
 ## Quick start
 
@@ -29,10 +37,11 @@ See [data notes](DATA.md) before using estimates. All ten tools are implemented 
 
 | Variable | Default | Behavior |
 |---|---|---|
+| PUBLIC_ORIGIN | Loopback locally, https://calculatormcp.store in production | Canonical link and citation base, no trailing slash |
 | HOST | 127.0.0.1 | Keep on loopback for local use |
 | PORT | 8788 | HTTP port |
 | ALLOWED_ORIGINS | localhost and 127.0.0.1 at the configured port using HTTP | Comma-separated exact origins |
-| QUOTA_DB | calculator-mcp-server.sqlite | Local SQLite file containing UTC dates and counts |
+| QUOTA_DB | calculator-mcp.sqlite locally, ~/.calculator-mcp.sqlite in production | Local SQLite file containing UTC dates and counts |
 | RATE_LIMIT_PER_MINUTE | 60 | Per direct IP per process |
 | DAILY_REQUEST_CAP | 5000 | Attempted tools/call requests including invalid arguments |
 
@@ -40,10 +49,9 @@ No accounts, payments or leads. The application keeps aggregate daily counts and
 
 ## Before public deployment
 
-- Verify licensing, data rights and actual hosted capacity. No final domain is configured.
+- Verify licensing, data rights and actual hosted capacity. Confirm DNS and HTTPS for calculatormcp.store.
 - Test staging over HTTPS. Configure exact web origins, proxy trust and edge protection after verifying the real network path. Current Express settings use the direct peer address. Bypass cache and browser challenges on /mcp.
 - Confirm persistent local storage works across deployment and all processes share a counter. Use a transactional shared database across hosts. SQLite is for a single machine.
 - Configure monitoring for health and quota warnings. The HTTP timeout is a response deadline, not isolation for CPU-heavy work.
 - Verify independent payroll examples and original form parity. Refresh expiring data before public release. Review privacy, terms, accessibility, attribution and client support.
 - Test actual hosted clients and rollback. Publish a registry entry only after confirming domain ownership, approved public content and production URL. No external submission has been made.
-

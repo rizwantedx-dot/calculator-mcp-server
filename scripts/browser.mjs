@@ -16,6 +16,18 @@ try {
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(base);
   await page.waitForSelector("nav button");
+  const link = await page.locator("#vscode").getAttribute("href");
+  assert.equal(
+    JSON.parse(decodeURIComponent(link.split("?")[1])).url,
+    base + "/mcp",
+  );
+  assert.equal(
+    JSON.parse(await page.locator("#cursorconfig").textContent()).mcpServers[
+      "calculator-mcp"
+    ].url,
+    base + "/mcp",
+  );
+  assert.equal(await page.locator(".methods a").count(), 10);
   assert.equal(await page.locator("nav button").count(), 10);
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 });
