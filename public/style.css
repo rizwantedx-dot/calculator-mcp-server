@@ -3,8 +3,8 @@
 }
 body {
   margin: 0;
-  background: #f6f7f3;
-  color: #162c30;
+  background: #fafaff;
+  color: #252438;
   font:
     16px/1.5 system-ui,
     sans-serif;
@@ -25,21 +25,21 @@ dl div {
 }
 header {
   padding: 22px 0;
-  border-bottom: 1px solid #d4dcd7;
+  border-bottom: 1px solid #e4e3ef;
 }
 strong {
   font-size: 23px;
   letter-spacing: -1px;
 }
 strong span {
-  background: #164a41;
-  color: #d1fc99;
+  background: #353054;
+  color: #ffffff;
   padding: 3px 10px;
   border-radius: 10px;
   margin-right: 6px;
 }
 a {
-  color: #116258;
+  color: #5940c6;
   font-weight: 600;
 }
 h1,
@@ -56,14 +56,14 @@ h2 {
 }
 p,
 footer {
-  color: #536567;
+  color: #615f76;
 }
 .kicker {
   margin: 42px 0 14px;
   font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.13em;
-  color: #146556;
+  color: #6143ce;
 }
 .desk {
   margin-top: 32px;
@@ -76,7 +76,7 @@ section,
 aside {
   padding: 28px;
   background: white;
-  border: 1px solid #dae2dc;
+  border: 1px solid #e4e3ef;
   border-radius: 19px;
   min-width: 0;
 }
@@ -86,7 +86,7 @@ select {
   font: inherit;
   border-radius: 9px;
   padding: 11px 13px;
-  border: 1px solid #c9d5ce;
+  border: 1px solid #d7d5e4;
   background: white;
   color: inherit;
 }
@@ -102,7 +102,7 @@ button {
   font-weight: 650;
 }
 button:hover {
-  border-color: #146556;
+  border-color: #6143ce;
 }
 button:disabled {
   opacity: 0.55;
@@ -115,8 +115,8 @@ nav button {
   margin-bottom: 4px;
 }
 nav button[aria-pressed="true"] {
-  background: #dff2db;
-  color: #104939;
+  background: #eeeaff;
+  color: #492ea7;
 }
 #inputs {
   display: grid;
@@ -135,7 +135,7 @@ label:has(small) {
 small {
   display: block;
   font-weight: 400;
-  color: #536567;
+  color: #615f76;
 }
 .actions {
   justify-content: start;
@@ -143,32 +143,32 @@ small {
 }
 #submit,
 #copy {
-  background: #124f45;
+  background: #593be2;
   color: white;
   border: none;
   padding: 13px 20px;
 }
 aside {
-  background: #133b36;
+  background: #24223b;
   color: white;
   border: none;
   overflow-wrap: anywhere;
 }
 aside p,
 aside li {
-  color: #d4e4dc;
+  color: #e1dff1;
   font-size: 14px;
 }
 aside a,
 aside h2 {
-  color: #cff49d;
+  color: #d1c4ff;
 }
 aside a {
   display: block;
   margin-top: 10px;
 }
 dl div {
-  border-bottom: 1px solid #38605a;
+  border-bottom: 1px solid #454363;
   padding: 9px 0;
   font-size: 14px;
 }
@@ -187,7 +187,7 @@ code {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #38998c;
+  outline: 3px solid #7964ed;
   outline-offset: 3px;
 }
 @media (max-width: 950px) {
@@ -223,7 +223,7 @@ select:focus-visible {
   }
 }
 aside button {
-  color: #173e36;
+  color: #342c56;
   margin-top: 18px;
 }
 label[hidden] {
@@ -246,12 +246,12 @@ details {
 }
 summary {
   font-size: 16px;
-  color: #164a41;
+  color: #353054;
   font-weight: 650;
   cursor: pointer;
 }
 pre {
-  background: #f3f6f4;
+  background: #f6f5fb;
   padding: 14px;
   overflow: auto;
 }
@@ -264,27 +264,36 @@ pre {
   max-width: 28rem;
 }
 #try blockquote {
-  border-left: 4px solid #68a889;
+  border-left: 4px solid #937ceb;
   margin: 20px 0;
   padding: 12px 18px;
-  background: #f5f8f3;
+  background: #f8f7ff;
   font-size: 17px;
 }
 #check-result {
-  color: #164a41;
+  color: #353054;
 }
 #connect pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .intro {
-  isolation: isolate;
   position: relative;
+  isolation: isolate;
+  min-height: max(540px, 100svh);
   display: grid;
   place-items: center;
-  min-height: max(580px, 100svh);
   text-align: center;
-  background: radial-gradient(ellipse, #fff 18%, #faf9ff 49%, #e5e1ff);
+  background:
+    radial-gradient(
+      ellipse 65% 59% at 50% 51%,
+      #fff 15%,
+      #ffffffed 43%,
+      #ffffff66 76%,
+      transparent
+    ),
+    radial-gradient(ellipse at 0 0, #d8ceff, transparent 55%),
+    radial-gradient(ellipse at 100% 90%, #c8d5ff, transparent 59%), #e9e3ff;
 }
 .intro canvas {
   position: absolute;
@@ -294,74 +303,100 @@ pre {
   z-index: -1;
 }
 .welcome {
-  padding: clamp(184px, 30svh, 264px) 10px 0;
+  padding-top: clamp(170px, 28svh, 250px);
   pointer-events: none;
 }
 .welcome h1 {
-  font-size: clamp(36px, 6vw, 76px);
-  font-weight: 650;
-  letter-spacing: -0.06em;
-  background: linear-gradient(107deg, #ad37dc, #5136f6 85%);
+  font:
+    500 clamp(34px, 4vw, 46px)/1.18 "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.042em;
+  background: linear-gradient(105deg, #b330de, #6037fa 72%);
   background-clip: text;
   color: transparent;
-  padding: 0 4px 6px;
+  padding: 0 4px 4px;
 }
 .welcome p {
-  font-size: clamp(15px, 1.6vw, 19px);
-  color: #494661;
-  margin: 12px 0 28px;
+  margin: 7px 0 24px;
+  color: #36354a;
+  font-size: clamp(15px, 1.6vw, 18px);
+  letter-spacing: -0.015em;
 }
-.welcome a {
-  display: inline-block;
+.address {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: auto;
+  border: 1px solid #30266320;
+  background: #ffffffb8;
+  box-shadow: 0 4px 14px #45368408;
+  border-radius: 10px;
+  padding: 3px 4px 3px 15px;
+  gap: 10px;
   pointer-events: auto;
-  margin: 4px;
-  padding: 13px clamp(10px, 2vw, 24px);
-  font-size: clamp(13px, 1.4vw, 16px);
-  color: white;
-  background: #603bea;
-  text-decoration: none;
-  border-radius: 28px;
-  box-shadow: 0 6px 22px #5532cd22;
 }
-.welcome a + a {
-  background: white;
-  color: #453478;
-  box-shadow: inset 0 0 0 1px #ded8fc;
+.address code {
+  font:
+    clamp(11px, 3.2vw, 14px) Consolas,
+    monospace;
+  color: #47445c;
+  user-select: all;
 }
-.welcome a:hover {
-  background: #382186;
-  color: white;
+.address button {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  background: none;
+  color: #5745b1;
+  border: none;
 }
-.intro small {
+.address button:hover {
+  background: #edeaff;
+}
+#notice {
+  position: absolute;
+  top: 115%;
+  left: 0;
+  width: 100%;
+  font-size: 13px;
+  color: #5233ab;
+}
+.links {
   position: absolute;
   bottom: 5%;
-  color: #625b82;
-  word-spacing: 5px;
+  display: flex;
+  gap: clamp(14px, 3vw, 34px);
+}
+.links a {
+  font-size: 14px;
+  text-decoration: none;
+  color: #514d69;
+  font-weight: 500;
+  padding: 10px 0;
+}
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  color: #5631cc;
 }
 #library {
   padding-top: 1px;
+  max-width: 1160px;
 }
-body {
-  background: #f8f7ff;
-  color: #25233e;
-}
-#library a,
-.kicker,
-summary {
-  color: #5335c9;
-}
-#library #submit,
-#library nav button[aria-pressed="true"] {
-  background: #5938d9;
-  color: white;
+@media (forced-colors: active) {
+  .welcome h1 {
+    color: CanvasText;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 }
-@media (forced-colors: active) {
-  .welcome h1 {
-    color: CanvasText;
+@media (max-height: 600px) {
+  .links {
+    bottom: 1%;
   }
 }
