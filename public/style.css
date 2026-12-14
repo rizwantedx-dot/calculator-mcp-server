@@ -277,3 +277,91 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.intro {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: max(580px, 100svh);
+  text-align: center;
+  background: radial-gradient(ellipse, #fff 18%, #faf9ff 49%, #e5e1ff);
+}
+.intro canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.welcome {
+  padding: clamp(184px, 30svh, 264px) 10px 0;
+  pointer-events: none;
+}
+.welcome h1 {
+  font-size: clamp(36px, 6vw, 76px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  background: linear-gradient(107deg, #ad37dc, #5136f6 85%);
+  background-clip: text;
+  color: transparent;
+  padding: 0 4px 6px;
+}
+.welcome p {
+  font-size: clamp(15px, 1.6vw, 19px);
+  color: #494661;
+  margin: 12px 0 28px;
+}
+.welcome a {
+  display: inline-block;
+  pointer-events: auto;
+  margin: 4px;
+  padding: 13px clamp(10px, 2vw, 24px);
+  font-size: clamp(13px, 1.4vw, 16px);
+  color: white;
+  background: #603bea;
+  text-decoration: none;
+  border-radius: 28px;
+  box-shadow: 0 6px 22px #5532cd22;
+}
+.welcome a + a {
+  background: white;
+  color: #453478;
+  box-shadow: inset 0 0 0 1px #ded8fc;
+}
+.welcome a:hover {
+  background: #382186;
+  color: white;
+}
+.intro small {
+  position: absolute;
+  bottom: 5%;
+  color: #625b82;
+  word-spacing: 5px;
+}
+#library {
+  padding-top: 1px;
+}
+body {
+  background: #f8f7ff;
+  color: #25233e;
+}
+#library a,
+.kicker,
+summary {
+  color: #5335c9;
+}
+#library #submit,
+#library nav button[aria-pressed="true"] {
+  background: #5938d9;
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (forced-colors: active) {
+  .welcome h1 {
+    color: CanvasText;
+  }
+}

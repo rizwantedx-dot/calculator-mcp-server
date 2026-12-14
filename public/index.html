@@ -14,13 +14,23 @@
     <script src="/app.js" defer></script>
   </head>
   <body>
-    <header>
-      <strong><span>∑</span> Calculator MCP</strong
-      ><a href="#connect">Connect to AI ↗</a>
-    </header>
-    <main>
+    <script src="/flow.js" defer></script>
+    <div class="intro">
+      <canvas aria-hidden="true"></canvas>
+      <div class="welcome">
+        <h1>Calculator MCP</h1>
+        <p>
+          Ten calculators for your AI assistant.<br />Check the math, see the
+          sources, or try it here.
+        </p>
+        <a href="#connect">Connect to AI ↗</a
+        ><a href="#library">Try a calculator ↓</a>
+      </div>
+      <small>ChatGPT · Claude · Codex · Antigravity</small>
+    </div>
+    <main id="library">
       <p class="kicker">CALCULATOR LIBRARY &nbsp; / &nbsp; 10 TOOLS</p>
-      <h1>What would you like to calculate?</h1>
+      <h2>What would you like to calculate?</h2>
       <p>
         Try a worked example or enter your own numbers. All amounts are in US
         dollars.
