@@ -91,7 +91,9 @@ export function ohioTax(
   x: z.infer<z.ZodObject<typeof location>>,
   amount: number,
   reverse: boolean,
-  shipping = 0,quantity=1,discount=0,
+  shipping = 0,
+  quantity = 1,
+  discount = 0,
 ) {
   const date = x.purchase_date ?? today();
   const period = periods.find((p) => date >= p.from && date <= p.through);
@@ -170,8 +172,11 @@ export function ohioTax(
       "conflicting_input",
     );
   const rate = x.transit === district ? local : rates[county];
-  const subtotal=new D(amount).mul(quantity)
-  if(subtotal.lt(discount))return error("The discount exceeds the purchase price. Check the quantity and discount.")
+  const subtotal = new D(amount).mul(quantity);
+  if (subtotal.lt(discount))
+    return error(
+      "The discount exceeds the purchase price. Check the quantity and discount.",
+    );
   const base = reverse
     ? new D(amount).div(new D(rate).div(100).plus(1)).toDecimalPlaces(2)
     : subtotal.minus(discount).plus(shipping);
@@ -208,7 +213,14 @@ export function ohioTax(
         ". General taxable goods only.",
       reverse
         ? "Tax included in total."
-        : quantity+" × $"+amount.toFixed(2)+" less $"+discount.toFixed(2)+". Taxable shipping $" + shipping.toFixed(2) + " included.",
+        : quantity +
+          " × $" +
+          amount.toFixed(2) +
+          " less $" +
+          discount.toFixed(2) +
+          ". Taxable shipping $" +
+          shipping.toFixed(2) +
+          " included.",
     ],
     {
       name: "Ohio Department of Taxation",
@@ -216,7 +228,7 @@ export function ohioTax(
       date: period.from,
       updated: fresh.checked,
       other: [
-        ...(period.basis!==period.url?[period.basis]:[]),
+        ...(period.basis !== period.url ? [period.basis] : []),
         ...(x.zip
           ? [
               "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
@@ -265,9 +277,13 @@ const lease = z.strictObject({
     .max(10)
     .optional()
     .describe("USD per excess mile, e.g. 0.25"),
-  acquisition_fee:dollars.optional().describe("One-time lease fee excluded from payments and down payment"),
-  disposition_fee:dollars.optional().describe("Lease return fee"),
-  lease_other_costs: dollars.optional().describe("Additional lease costs excluding separately listed fees"),
+  acquisition_fee: dollars
+    .optional()
+    .describe("One-time lease fee excluded from payments and down payment"),
+  disposition_fee: dollars.optional().describe("Lease return fee"),
+  lease_other_costs: dollars
+    .optional()
+    .describe("Additional lease costs excluding separately listed fees"),
   buy_other_costs: dollars.optional(),
 });
 export function compare(x: z.infer<typeof lease>) {
@@ -305,7 +321,9 @@ export function compare(x: z.infer<typeof lease>) {
     .mul(m)
     .plus(x.lease_down_payment)
     .plus(excess)
-    .plus(x.acquisition_fee??0).plus(x.disposition_fee??0).plus(x.lease_other_costs ?? 0)
+    .plus(x.acquisition_fee ?? 0)
+    .plus(x.disposition_fee ?? 0)
+    .plus(x.lease_other_costs ?? 0)
     .toDP(2);
   const buying = payment
     .mul(k)
@@ -383,9 +401,13 @@ export function registerExtra(server: McpServer) {
         ". ",
       inputSchema: z.strictObject({
         ...location,
-        amount: money.describe("Unit price in USD before any supplied discount"),
-        quantity:n.int().min(1).max(10000).optional(),
-        discount:dollars.optional().describe("Total seller discount in USD before tax across all units"),
+        amount: money.describe(
+          "Unit price in USD before any supplied discount",
+        ),
+        quantity: n.int().min(1).max(10000).optional(),
+        discount: dollars
+          .optional()
+          .describe("Total seller discount in USD before tax across all units"),
         shipping: dollars
           .optional()
           .describe("Taxable shipping in USD. Default zero."),
@@ -395,7 +417,7 @@ export function registerExtra(server: McpServer) {
         result: z.object({ ...details, taxable_amount: n }),
       },
     },
-    (x) => ohioTax(x, x.amount, false, x.shipping,x.quantity,x.discount),
+    (x) => ohioTax(x, x.amount, false, x.shipping, x.quantity, x.discount),
   );
   server.registerTool(
     "ohio_sales_tax_reverse",
@@ -463,8 +485,18 @@ export function registerExtra(server: McpServer) {
             "Delivery city and state, such as Tampa, FL. Never substitute a nearby city.",
           ),
         profile: z.enum(profiles).optional(),
-    length_ft:n.positive().max(500).optional().describe("Exact supported vessel length. Give beam too."),
-    beam_ft:n.positive().max(200).optional().describe("Exact supported vessel width. Confirm the matching vessel type."),
+        length_ft: n
+          .positive()
+          .max(500)
+          .optional()
+          .describe("Exact supported vessel length. Give beam too."),
+        beam_ft: n
+          .positive()
+          .max(200)
+          .optional()
+          .describe(
+            "Exact supported vessel width. Confirm the matching vessel type.",
+          ),
         season: z.enum(["apr_sep", "oct_mar"]),
       }),
       outputSchema: {
@@ -507,11 +539,31 @@ export function registerExtra(server: McpServer) {
             : "This route is not listed. Check the cities and states or use the full boat calculator for a custom route.",
           "unknown_place",
         );
-      const dims=[[18,7.5],[24,8.5],[30,10.5],[40,13.5]]
-      const index=dims.findIndex(([length,beam])=>length===x.length_ft&&beam===x.beam_ft)
-      if((x.length_ft!==undefined||x.beam_ft!==undefined)&&(index<0||(x.profile&&profiles[index]!==x.profile)))
-        return error("These dimensions do not match a published vessel profile. Enter custom dimensions at https://www.boatshippingcostcalculator.org/","unsupported_profile")
-      if(!x.profile)return error(index<0?"Which published boat profile fits? "+profiles.join("; "):"Please confirm the boat matches this profile: "+profiles[index],"missing_profile")
+      const dims = [
+        [18, 7.5],
+        [24, 8.5],
+        [30, 10.5],
+        [40, 13.5],
+      ];
+      const index = dims.findIndex(
+        ([length, beam]) => length === x.length_ft && beam === x.beam_ft,
+      );
+      if (
+        (x.length_ft !== undefined || x.beam_ft !== undefined) &&
+        (index < 0 || (x.profile && profiles[index] !== x.profile))
+      )
+        return error(
+          "These dimensions do not match a published vessel profile. Enter custom dimensions at https://www.boatshippingcostcalculator.org/",
+          "unsupported_profile",
+        );
+      if (!x.profile)
+        return error(
+          index < 0
+            ? "Which published boat profile fits? " + profiles.join("; ")
+            : "Please confirm the boat matches this profile: " +
+                profiles[index],
+          "missing_profile",
+        );
       const trip = row.route.split("-to-").map(cityName).join(" → ");
       const i =
         profiles.indexOf(x.profile) * 4 + (x.season === "apr_sep" ? 2 : 0);

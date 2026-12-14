@@ -19,6 +19,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   assert.equal(await page.locator("article").count(), 10);
   assert.equal(await page.locator("form").count(), 0);
+  await page.locator("#search").fill("DSCR");
+  assert.equal(
+    await page.locator("article:visible").getAttribute("id"),
+    "debt_yield",
+  );
   await page.locator("#search").fill("boat");
   assert.equal(await page.locator("article:visible").count(), 1);
   await page.locator("article:visible button").click();
@@ -82,9 +87,9 @@ try {
   );
   await page.getByRole("button", { name: "Blended Rate Calculator" }).click();
   await page.getByRole("button", { name: "+ Add loan" }).click();
-  assert.equal(await page.locator("#inputs input").count(), 6);
+  assert.equal(await page.locator("#inputs input[name^='loan.']").count(), 6);
   await page.getByRole("button", { name: "Remove last loan" }).click();
-  assert.equal(await page.locator("#inputs input").count(), 4);
+  assert.equal(await page.locator("#inputs input[name^='loan.']").count(), 4);
   assert.equal(await page.locator("nav button").count(), 10);
   await page
     .getByRole("button", { name: "Ohio Sales Tax", exact: true })

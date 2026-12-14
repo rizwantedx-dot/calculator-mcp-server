@@ -1,30 +1,42 @@
 # Calculator MCP
 
-A local TypeScript MCP server with ten calculators for sales tax, take-home pay, car financing, boat freight, real estate, loans and roofing. Connect over Streamable HTTP, launch a local stdio process or use the browser interface. No API key required.
+[![Build and tests](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml)
+[![Data refresh](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-355a47)
+![Read-only tools](https://img.shields.io/badge/10_tools-read--only-5938cc)
 
-After starting the server, open [the preview](http://127.0.0.1:8788/) for editable examples and copyable results. The browser sends the same tool calls as an MCP client. Inputs stay out of the URL. Links to calculator websites include the tool name in campaign tags.
+Connect ten calculators to an AI assistant with one Model Context Protocol server. Each result includes a short answer, a numeric breakdown, assumptions and a link to the full calculator. Run locally with Node.js 24. No API key required.
 
-## Coverage
+[Quick start](#quick-start) · [Client setup](#client-setup) · [Tool directory](#tool-directory) · [Coverage and limits](COVERAGE.md) · [Data updates](DATA.md) · [Self-hosting](HOSTINGER.md)
 
-- Ohio forward and reverse sales tax accept a county or five-digit ZIP. Try “How much tax on $250 in 43215 on November 1, 2026?” ZIP areas are approximate. The tool asks for confirmation in split jurisdictions.
-- Boat freight covers 211 directed routes. Supply a pickup and destination city, supported vessel profile and season. For example, compare October–March with April–September from Annapolis, MD to Boston, MA for a 24 ft center console with an 8.5 ft beam.
-- [Automatic refresh checks](DATA.md#automatic-updates) run twice weekly. The installed dataset changes when a new validated build is deployed.
+> **Availability** — Local stdio and HTTP are available now. The planned hosted endpoint at `https://calculatormcp.store/mcp` is pending deployment. Hosted assistants need a reachable HTTPS server.
 
-## Connect a client
-
-The planned public endpoint is `https://calculatormcp.store/mcp`. Until deployment, use the local URL below. The [connection panel](http://127.0.0.1:8788/#connect) includes setup for ChatGPT, Codex, Claude, Claude Code, Google Antigravity, VS Code and Cursor. Test an example there before connecting.
-
-### Local setup without running a separate server
-
-Install Node.js 24, clone the repository, then run these commands in the checkout.
+## Quick start
 
 ```sh
+git clone https://github.com/rizwantedx-dot/calculator-mcp-server.git
+cd calculator-mcp-server
 npm ci
 npm run build
 npm run connect
 ```
 
-The last command prints ready-to-merge settings with your absolute paths. It makes no changes to client files. Keep the checkout in place. Your client starts Node and runs the calculators locally. No listening port or SQLite file is needed. Use the Node executable directly for stdio so package manager output cannot corrupt protocol messages.
+Choose one way to connect.
+
+- **Local assistant** — Copy the configuration printed by `npm run connect` into your client. It uses absolute paths, leaves your files untouched and lets the client start the server over stdio.
+- **Browser or local HTTP** — Run `npm start` and open the [directory](http://127.0.0.1:8788/#library). Select your app in the [setup guide](http://127.0.0.1:8788/#connect) and use **Test this server**. The loopback endpoint is `http://127.0.0.1:8788/mcp`.
+
+### Try a calculation
+
+> Use Calculator MCP to check debt yield for $120,000 in annual net operating income and a $1.5 million loan. How much could I borrow at a 10% target yield?
+
+**Expected result** — 8% debt yield. At a 10% target, the maximum loan based on yield alone is $1.2 million. The tool divides annual income by the loan amount for the first answer and by 0.10 for the second.
+
+![Calculator MCP directory filtered to finance tools with calculator, prompt and method actions](docs/directory.png)
+
+## Client setup
+
+Use the printed configuration or follow the matching row below. Keep the checkout in place. The stdio process needs no listening port. For HTTP, keep the server running while you use it.
 
 | Client | Setup |
 |---|---|
@@ -38,32 +50,41 @@ Verify with “Use Calculator MCP for $120,000 annual NOI on a $1.5 million loan
 
 ### Optional client features
 
-Clients supporting MCP prompts can run `calculator_example` or `compare_scenarios`. The comparison prompt asks the assistant to calculate both cases using matched units. Clients supporting resources can read ten method guides and `calculator://coverage/catalog`. In stdio mode, method references use the local resource URI unless PUBLIC_ORIGIN points at an available site. For tools-only clients, use the same calculators directly and copy a question from the [example picker](http://127.0.0.1:8788/#try).
+Clients supporting MCP prompts can run `calculator_example` or `compare_scenarios`. The comparison prompt asks the assistant to calculate both cases using matched units. Clients supporting resources can read ten method guides and `calculator://coverage/catalog`. In stdio mode, method references use the local resource URI unless PUBLIC_ORIGIN points at an available site. For tools-only clients, use the same calculators directly and copy a question from the [calculator directory](http://127.0.0.1:8788/#library).
 
 Each successful response includes `citation.title`, `citation.url` and `citation.version` for the method. The method URL contains no calculation inputs. Use data sources to verify underlying rates. The AI client decides which links to display.
 
 See [Hostinger Unlimited deployment](HOSTINGER.md) for GitHub import, archive upload and smoke tests.
 
-## Quick start
 
-Use Node.js 24. From the project directory run `npm ci`, `npm run build`, `npm test`, then `npm start`. For an edit-and-run cycle use `npm run dev`. Run `npm run test:browser` with local Chrome installed and port 18978 available.
+## Tool directory
 
-Use Streamable HTTP at `http://127.0.0.1:8788/mcp`. No token is needed. This local server is for clients on the same machine. A remote AI service cannot reach this loopback address. Verify liveness at [/health](http://127.0.0.1:8788/health). A GET to /mcp returning 405 is intentional.
+Choose **Open calculator** for the original web form, **AI prompt** for an editable example in your chat, or **Method** for the formula and sources. The links below open the original websites.
 
-### Sample questions
+| Tool | What you can ask | Full calculator |
+| --- | --- | --- |
+| `ohio_sales_tax` | Add tax after quantity, discount and taxable shipping | [Ohio sales tax](https://ohiosalestaxcalculator.com/) |
+| `ohio_sales_tax_reverse` | Extract the tax included in a receipt | [Reverse tax](https://ohiosalestaxcalculator.com/?mode=reverse) |
+| `maryland_paycheck` | Estimate 2026 net pay by residence county | [Maryland salary](https://marylandsalarycalculator.com/) |
+| `kentucky_paycheck` | Estimate 2026 net pay using a confirmed occupational rate | [Kentucky paycheck](https://kentuckypaycheckcalculator.com/) |
+| `lease_vs_buy_car` | Compare lease and purchase costs, mileage and resale equity | [Lease vs buy](https://leasevsbuycarcalculator.com/) |
+| `boat_shipping_estimate` | Compare seasonal freight ranges on a supported city pair | [Boat shipping](https://www.boatshippingcostcalculator.org/) |
+| `roof_square_footage` | Estimate area, waste and bundles for a uniform roof | [Roof area](https://www.roofsquarefootagecalculator.com/) |
+| `square_foot_price` | Convert area and price, with optional US metro comparisons | [Property price](https://www.squarefootpricecalculator.com/) |
+| `debt_yield` | Estimate debt yield, loan sizing, LTV and debt service coverage | [Debt yield](https://debtyieldcalculation.com/) |
+| `blended_rate` | Weight two to ten loans and compare a refinance offer | [Blended rate](https://blendedratecalculator.net/) |
 
-- What was Ohio tax on $250 of taxable goods in Franklin County on November 1, 2026?
-- What part of a $108 Franklin County receipt was tax on December 1, 2026?
-- Estimate 2026 biweekly take-home on $65,000 in Baltimore City as a single resident with no allowances.
-- Estimate weekly take-home at $25/hour for 40 hours in Kentucky for 2026 with a confirmed 1% combined local tax.
-- Estimate a 24 ft center console with an 8.5 ft beam on a carrier trailer from Miami to Tampa in December.
-- Compare a $375 monthly lease with $2,000 down for 36 months to buying a $30,000 car with $3,000 down at 5% for 60 months and selling for $19,000 after 36 months.
-- What is debt yield on $120,000 annual NOI and a $1.5 million loan?
-- What is my blended rate for $200,000 at 5% and $100,000 at 8%?
-- How many bundles for a 40 by 30 ft roof footprint including overhangs with 6/12 pitch?
-- Compare $360,000 for 1,800 square feet with Houston listing prices.
+## Coverage and privacy
 
-See [data notes](DATA.md) before using estimates. All ten tools are implemented for defined scenarios. Parity with every original web form remains unverified.
+Ohio ZIP areas approximate county boundaries. Confirm the district when prompted. Boat estimates cover 211 directional routes and four profiles. [Coverage notes](COVERAGE.md) describe supported fields and the features you can use on the original sites. [Data checks](DATA.md) run twice weekly. A running installation needs a new build to pick up refreshed data.
+
+Use synthetic examples when testing. Site referral links include the tool name. Salary, balances and personal calculation values stay out of these URLs. Review the client and host privacy policies before entering real data.
+
+## Development
+
+Run `npm test` for calculation and protocol checks. Run `npm run test:browser` with Chrome installed and port 18978 free. Use `npm run dev` for local changes. The [form playground](http://127.0.0.1:8788/playground) is available in a development checkout.
+
+With the server running, use `npm run smoke -- http://127.0.0.1:8788` to test discovery and a real calculation. Check [health](http://127.0.0.1:8788/health) in a browser. A GET to `/mcp` returns 405 because the server expects JSON-RPC POST requests.
 
 ## Settings
 

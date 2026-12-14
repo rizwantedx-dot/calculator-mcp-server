@@ -98,17 +98,30 @@ export function pages(app: Express) {
     url.searchParams.set("utm_campaign", key);
     return escape(url.href);
   };
-  const icons:Record<string,string>={
- Tax:"M4 20 20 4 M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
- Paychecks:"M3 6h18v13H3z M6 10h5 M6 14h3 M16 10v5 M14 12h4",
- Finance:"M3 19V5 M3 19h18 M6 14l5-5 4 3 6-8 M16 4h5v5",
- Property:"M2 11l10-8 10 8 M5 9v12h14V9 M10 21v-7h4v7",
- Transport:"M4 16H2V6h12v10H9 M14 9h4l4 4v3h-2 M14 16h1 M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M20 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"
-  }
+  const icons: Record<string, string> = {
+    Tax: "M4 20 20 4 M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    Paychecks: "M3 6h18v13H3z M6 10h5 M6 14h3 M16 10v5 M14 12h4",
+    Finance: "M3 19V5 M3 19h18 M6 14l5-5 4 3 6-8 M16 4h5v5",
+    Property: "M2 11l10-8 10 8 M5 9v12h14V9 M10 21v-7h4v7",
+    Transport:
+      "M4 16H2V6h12v10H9 M14 9h4l4 4v3h-2 M14 16h1 M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M20 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+  };
+  const keywords: Record<string, string> = {
+    ohio_sales_tax: "OH purchase checkout discount quantity",
+    ohio_sales_tax_reverse: "OH reverse tax included receipt",
+    maryland_paycheck: "MD salary payroll hourly wages",
+    kentucky_paycheck: "KY salary payroll hourly wages",
+    lease_vs_buy_car: "auto finance vehicle mileage",
+    boat_shipping_estimate: "transport boat freight marina map route",
+    roof_square_footage: "shingles roofing overhang bundles",
+    square_foot_price: "real estate home sq ft sqft square meters",
+    debt_yield: "NOI DSCR LTV property commercial real estate",
+    blended_rate: "weighted average refinance APR loans",
+  };
   const cards = Object.entries(tools)
     .map(
       ([key, [group, site, desc]]) =>
-        `<article id="${key}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${site.replace(/^www\./, "")}</small><div class="row"><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Open calculator ↗</a><button data-example="${escape(questions[key])}">AI prompt</button><a href="${toolPath(key)}">Method</a></div></article>`,
+        `<article id="${key}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${site.replace(/^www\./, "")}</small><div class="row"><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Open calculator ↗</a><button data-example="${escape(questions[key])}">AI prompt</button><a href="${toolPath(key)}">Method</a></div></article>`,
     )
     .join("");
   const render = (playground: string) =>

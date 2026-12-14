@@ -293,27 +293,115 @@ test("a new city pair resolves only in the published direction", async () => {
   ).toBe(true);
 });
 
-test("directory examples support the extended calculator inputs",async()=>{
- const checks:[string,Record<string,unknown>,Record<string,number>][]=[
- ["ohio_sales_tax",{amount:50,quantity:3,discount:15,shipping:5,county:"Franklin"},{taxable_amount:140,tax:11.2}],
- ["debt_yield",{loan_amount:100000,net_operating_income:10000,min_debt_yield_percent:8,interest_rate_percent:0,amortization_years:20},{max_loan_by_yield:125000,annual_debt_service:5000,dscr:2}],
- ["debt_yield",{loan_amount:100000,net_operating_income:10000,interest_rate_percent:6,amortization_years:30},{annual_debt_service:7194.61}],
- ["blended_rate",{loans:[{balance:1000,rate_percent:8},{balance:2000,rate_percent:5}],refinance_rate_percent:4,refinance_term_years:5},{refinance_monthly_payment:55.25,annual_interest_savings:60}],
- ["square_foot_price",{total_price:200000,area_sq_m:92.90304},{area_sq_ft:1000,price_per_sq_ft:200}],
- ["roof_square_footage",{length_ft:38,width_ft:28,overhang_ft:1},{footprint_sq_ft:1200,bundle_estimate:45}],
- ["lease_vs_buy_car",{...lease,acquisition_fee:300,disposition_fee:200},{lease_total_cost:14900}],
- ["kentucky_paycheck",{gross_pay:52000,pay_frequency:"weekly",occupational_tax_percent:1,extra_federal_per_period:10,extra_state_per_period:5,post_tax_per_period:2},{net_per_period:785.68}],
- ["maryland_paycheck",{gross_pay:65000,pay_frequency:"biweekly",county:"Baltimore City",extra_federal_per_period:10,extra_state_per_period:0,post_tax_per_period:1},{net_per_period:1895.26}]
- ]
- for(const [key,args,result] of checks)expect((await run(key,args)).structuredContent,key).toMatchObject({result})
-})
-test("ambiguous and impossible extended inputs receive clarification",async()=>{
- for(const [tool,args] of [
- ["ohio_sales_tax",{amount:5,discount:6,county:"Franklin"}],
- ["square_foot_price",{total_price:5000,area_sq_m:30,area_sq_ft:30}],
- ["debt_yield",{loan_amount:100000,net_operating_income:10000,amortization_years:20}],
- ["boat_shipping_estimate",{...boat,length_ft:28,beam_ft:10}],
- ] as const) expect((await run(tool,args)).isError).toBe(true)
- const rev=await run("ohio_sales_tax_reverse",{total:108,county:"Franklin"})
- expect(rev.structuredContent?.source_url).toContain("mode=reverse&")
-})
+test("directory examples support the extended calculator inputs", async () => {
+  const checks: [string, Record<string, unknown>, Record<string, number>][] = [
+    [
+      "ohio_sales_tax",
+      {
+        amount: 50,
+        quantity: 3,
+        discount: 15,
+        shipping: 5,
+        county: "Franklin",
+      },
+      { taxable_amount: 140, tax: 11.2 },
+    ],
+    [
+      "debt_yield",
+      {
+        loan_amount: 100000,
+        net_operating_income: 10000,
+        min_debt_yield_percent: 8,
+        interest_rate_percent: 0,
+        amortization_years: 20,
+      },
+      { max_loan_by_yield: 125000, annual_debt_service: 5000, dscr: 2 },
+    ],
+    [
+      "debt_yield",
+      {
+        loan_amount: 100000,
+        net_operating_income: 10000,
+        interest_rate_percent: 6,
+        amortization_years: 30,
+      },
+      { annual_debt_service: 7194.61 },
+    ],
+    [
+      "blended_rate",
+      {
+        loans: [
+          { balance: 1000, rate_percent: 8 },
+          { balance: 2000, rate_percent: 5 },
+        ],
+        refinance_rate_percent: 4,
+        refinance_term_years: 5,
+      },
+      { refinance_monthly_payment: 55.25, annual_interest_savings: 60 },
+    ],
+    [
+      "square_foot_price",
+      { total_price: 200000, area_sq_m: 92.90304 },
+      { area_sq_ft: 1000, price_per_sq_ft: 200 },
+    ],
+    [
+      "roof_square_footage",
+      { length_ft: 38, width_ft: 28, overhang_ft: 1 },
+      { footprint_sq_ft: 1200, bundle_estimate: 45 },
+    ],
+    [
+      "lease_vs_buy_car",
+      { ...lease, acquisition_fee: 300, disposition_fee: 200 },
+      { lease_total_cost: 14900 },
+    ],
+    [
+      "kentucky_paycheck",
+      {
+        gross_pay: 52000,
+        pay_frequency: "weekly",
+        occupational_tax_percent: 1,
+        extra_federal_per_period: 10,
+        extra_state_per_period: 5,
+        post_tax_per_period: 2,
+      },
+      { net_per_period: 785.68 },
+    ],
+    [
+      "maryland_paycheck",
+      {
+        gross_pay: 65000,
+        pay_frequency: "biweekly",
+        county: "Baltimore City",
+        extra_federal_per_period: 10,
+        extra_state_per_period: 0,
+        post_tax_per_period: 1,
+      },
+      { net_per_period: 1895.26 },
+    ],
+  ];
+  for (const [key, args, result] of checks)
+    expect((await run(key, args)).structuredContent, key).toMatchObject({
+      result,
+    });
+});
+test("ambiguous and impossible extended inputs receive clarification", async () => {
+  for (const [tool, args] of [
+    ["ohio_sales_tax", { amount: 5, discount: 6, county: "Franklin" }],
+    ["square_foot_price", { total_price: 5000, area_sq_m: 30, area_sq_ft: 30 }],
+    [
+      "debt_yield",
+      {
+        loan_amount: 100000,
+        net_operating_income: 10000,
+        amortization_years: 20,
+      },
+    ],
+    ["boat_shipping_estimate", { ...boat, length_ft: 28, beam_ft: 10 }],
+  ] as const)
+    expect((await run(tool, args)).isError).toBe(true);
+  const rev = await run("ohio_sales_tax_reverse", {
+    total: 108,
+    county: "Franklin",
+  });
+  expect(rev.structuredContent?.source_url).toContain("mode=reverse&");
+});

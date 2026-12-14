@@ -543,8 +543,9 @@ function filterCards() {
   for (const card of cards) {
     const text = [
       card.id.replaceAll("_", " "),
-      
       card.textContent,
+      card.querySelector("[data-example]").dataset.example,
+      card.dataset.keywords,
     ]
       .join(" ")
       .toLowerCase();
@@ -606,5 +607,7 @@ for (const panel of panels) {
       child.setAttribute("aria-pressed", String(child === button));
   };
 }
-const defaultClient=location.protocol==="https:"?"ChatGPT":"Codex"
-;[...el("clients").children].find(b=>b.textContent===defaultClient)?.click()
+const defaultClient = location.protocol === "https:" ? "ChatGPT" : "Codex";
+[...el("clients").children]
+  .find((b) => b.textContent === defaultClient)
+  ?.click();

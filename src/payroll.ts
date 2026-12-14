@@ -67,9 +67,30 @@ const shared = {
     .enum(["single", "married_joint", "head_of_household"])
     .default("single"),
   tax_year: n.int().optional().describe("2026 only. Defaults to current year."),
-  extra_federal_per_period:n.min(0).max(1e6).multipleOf(.01).optional().describe("Additional federal withholding USD per selected output pay period. Omit if none."),
-  extra_state_per_period:n.min(0).max(1e6).multipleOf(.01).optional().describe("Additional state withholding USD per selected output pay period. Omit if none."),
-  post_tax_per_period:n.min(0).max(1e6).multipleOf(.01).optional().describe("After-tax deduction in USD per selected output pay period. Omit if none."),
+  extra_federal_per_period: n
+    .min(0)
+    .max(1e6)
+    .multipleOf(0.01)
+    .optional()
+    .describe(
+      "Additional federal withholding USD per selected output pay period. Omit if none.",
+    ),
+  extra_state_per_period: n
+    .min(0)
+    .max(1e6)
+    .multipleOf(0.01)
+    .optional()
+    .describe(
+      "Additional state withholding USD per selected output pay period. Omit if none.",
+    ),
+  post_tax_per_period: n
+    .min(0)
+    .max(1e6)
+    .multipleOf(0.01)
+    .optional()
+    .describe(
+      "After-tax deduction in USD per selected output pay period. Omit if none.",
+    ),
   pre_tax_deductions: z
     .number()
     .min(0)
@@ -101,7 +122,10 @@ const ky = z.strictObject({
     ),
 });
 const fields = {
-  extra_federal_annual:n.optional(),extra_state_annual:n.optional(),post_tax_annual:n.optional(), gross_annual: n,
+  extra_federal_annual: n.optional(),
+  extra_state_annual: n.optional(),
+  post_tax_annual: n.optional(),
+  gross_annual: n,
   federal_tax: n,
   social_security: n,
   medicare: n,
@@ -214,16 +238,28 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
     );
   }
   const taxes = fed.plus(ss).plus(med).plus(state).plus(local);
-  const extraFed=new D(x.extra_federal_per_period??0)
-  const extraState=new D(x.extra_state_per_period??0)
-  const after=new D(x.post_tax_per_period??0)
-  const adjustments=extraFed.plus(extraState).plus(after).mul(periods)
-  const net = wages.minus(taxes).minus(adjustments)
-  if(adjustments.gt(0)&&net.lt(0))return error("These deductions exceed take-home pay. Check each amount per pay period.")
-  if(adjustments.gt(0))assumptions.push("Extra withholding and post-tax deductions apply to each selected pay period. Effective tax rate excludes both.")
+  const extraFed = new D(x.extra_federal_per_period ?? 0);
+  const extraState = new D(x.extra_state_per_period ?? 0);
+  const after = new D(x.post_tax_per_period ?? 0);
+  const adjustments = extraFed.plus(extraState).plus(after).mul(periods);
+  const net = wages.minus(taxes).minus(adjustments);
+  if (adjustments.gt(0) && net.lt(0))
+    return error(
+      "These deductions exceed take-home pay. Check each amount per pay period.",
+    );
+  if (adjustments.gt(0))
+    assumptions.push(
+      "Extra withholding and post-tax deductions apply to each selected pay period. Effective tax rate excludes both.",
+    );
   const period = (v: D) => v.div(periods).toDP(2).toNumber();
   const annual = {
-    ...(adjustments.gt(0)?{extra_federal_annual:extraFed.mul(periods).toNumber(),extra_state_annual:extraState.mul(periods).toNumber(),post_tax_annual:after.mul(periods).toNumber()}:{}),
+    ...(adjustments.gt(0)
+      ? {
+          extra_federal_annual: extraFed.mul(periods).toNumber(),
+          extra_state_annual: extraState.mul(periods).toNumber(),
+          post_tax_annual: after.mul(periods).toNumber(),
+        }
+      : {}),
     gross_annual: gross.toNumber(),
     federal_tax: fed.toNumber(),
     social_security: ss.toNumber(),
@@ -283,7 +319,14 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
     Medicare: med,
     state,
     local,
-    ...(adjustments.gt(0)?{"extra federal":extraFed.mul(periods),"extra state":extraState.mul(periods),"after tax":after.mul(periods)}:{}),retirement: new D(x.pre_tax_deductions),
+    ...(adjustments.gt(0)
+      ? {
+          "extra federal": extraFed.mul(periods),
+          "extra state": extraState.mul(periods),
+          "after tax": after.mul(periods),
+        }
+      : {}),
+    retirement: new D(x.pre_tax_deductions),
     net,
   }).map(([label, v]) => ({
     label: x.pay_frequency + " " + label,
