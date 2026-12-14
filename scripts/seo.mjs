@@ -26,7 +26,18 @@ try {
     (await read(base + "/sitemap.xml")).matchAll(/<loc>(.*?)<\/loc>/g),
     (m) => m[1],
   );
-  assert.equal(new Set(urls).size, 13);
+  assert.equal(new Set(urls).size, urls.length);
+  assert.ok(urls.length >= 26);
+  for (const path of [
+    "/blog/",
+    "/agents/",
+    "/research/",
+    "/blog/setup-guides/",
+    "/blog/use-cases/",
+    "/blog/mcp-lists/",
+    "/blog/tutorials/",
+  ])
+    assert.ok(urls.includes(base + path));
   const titles = new Set(),
     descriptions = new Set();
   for (const url of urls) {
@@ -46,6 +57,20 @@ try {
       /<script type="application\/ld\+json">(.*?)<\/script>/s,
     )?.[1];
     JSON.parse(schema);
+    for (const [, value] of html.matchAll(
+      /<script type="application\/ld\+json">(.*?)<\/script>/gs,
+    ))
+      JSON.parse(value);
+    for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"#?]*)/g)) {
+      if (href.endsWith("/") || href.startsWith("/tools/"))
+        assert.ok(urls.includes(base + href), url + " broken link " + href);
+    }
+    if (html.includes('class="reading"')) {
+      assert.ok(html.includes('href="/tools/'));
+      assert.ok(html.includes('class="byline"'));
+      assert.equal(html.match(/Copy the server URL/g)?.length, 1);
+      assert.ok(html.includes('src="/reading.js"'));
+    }
     assert.ok(schema.includes(url));
     assert.ok(
       schema.includes(
@@ -59,13 +84,16 @@ try {
     titles.add(html.match(/<title>([^<]+)</)[1]);
     descriptions.add(html.match(/name="description"\s+content="([^"]+)"/)[1]);
   }
-  assert.equal(titles.size, 13);
-  assert.equal(descriptions.size, 13);
+  assert.equal(titles.size, urls.length);
+  assert.equal(descriptions.size, urls.length);
   const image = await fetch(base + "/share.png");
   assert.equal(image.headers.get("content-type"), "image/png");
   const buf = Buffer.from(await image.arrayBuffer());
   assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [1200, 630]);
-  console.log("SEO checks passed for all 13 pages and preview image", base);
+  console.log(
+    "SEO checks passed for all " + urls.length + " pages and preview image",
+    base,
+  );
 } finally {
   server?.close();
   service?.close();

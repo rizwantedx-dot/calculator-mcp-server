@@ -82,6 +82,51 @@ try {
     );
   }
   assert.deepEqual(errors, []);
+  await page
+    .context()
+    .grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+  for (const path of [
+    "/blog/",
+    "/agents/",
+    "/guides/cursor-mcp-servers/",
+    "/guides/chatgpt-mcp-server/",
+    "/guides/how-to-add-mcp-server-to-claude/",
+    "/research/baltimore-louisville-take-home-pay/",
+    "/blog/use-cases/",
+    "/blog/mcp-lists/",
+  ]) {
+    await page.goto(base + path);
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        path + " overflow " + width,
+      );
+    }
+    if (path.startsWith("/guides/"))
+      console.log(
+        path,
+        (await page.locator(".reading").innerText()).split(/\s+/).length,
+      );
+    if (path.startsWith("/research/")) {
+      await page.selectOption("#salary", { index: 2 });
+      assert.equal(
+        await page.locator("#difference").textContent(),
+        "$2,044.80",
+      );
+    }
+    if (path === "/agents/") {
+      await page.getByRole("button", { name: "Copy the server URL" }).click();
+      await page.getByText("Copied ✓", { exact: true }).waitFor();
+      assert.equal(
+        await page.evaluate(() => navigator.clipboard.readText()),
+        base + "/mcp",
+      );
+    }
+  }
+  assert.deepEqual(errors, []);
   await page.goto(base + "/playground");
   await page.waitForSelector("nav button");
   const link = await page.locator("#vscode").getAttribute("href");

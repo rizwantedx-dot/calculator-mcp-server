@@ -1,3 +1,6 @@
+import { library, csv } from "./library.js";
+import { discovery } from "./discovery.js";
+import { examples } from "./examples.js";
 import { destinations, zipAreas, fresh, ohioRange } from "./coverage.js";
 import { questions } from "./assistant.js";
 import type { Express } from "express";
@@ -19,6 +22,11 @@ export function pages(app: Express) {
   app.get("/coverage.json", (_, res) =>
     res.json({ destinations, zipAreas, fresh, ohioRange }),
   );
+  discovery(app, origin);
+  const reading = library(origin);
+  app.get("/research/paychecks-2026.csv", (_, res) =>
+    res.type("text/csv").send(csv),
+  );
   const list = Object.entries(guides)
     .map(
       ([key, [label]]) =>
@@ -26,7 +34,7 @@ export function pages(app: Express) {
     )
     .join("");
   const repo = "https://github.com/rizwantedx-dot/calculator-mcp-server";
-  const navigation = `<header class="mast"><a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Calculator MCP</a><nav aria-label="Main"><a href="/#connect">Connect</a><a href="/#library">Calculators</a><a href="/#methods">Methods</a><a class="repo" href="${repo}" target="_blank" rel="noopener">GitHub ↗</a></nav></header>`;
+  const navigation = `<header class="mast"><a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Calculator MCP</a><nav aria-label="Main"><a href="/#connect">Connect</a><a href="/#library">Calculators</a><a href="/#methods">Methods</a><a class="journal" href="/blog/">Blog</a><a class="agent-nav" href="/agents/">Agents</a><a class="repo" href="${repo}" target="_blank" rel="noopener">GitHub ↗</a></nav></header>`;
   const meta = (path: string, title: string, desc: string) => {
     const url = origin + path,
       root = origin + "/",
@@ -89,7 +97,7 @@ export function pages(app: Express) {
       "@context": "https://schema.org",
       "@graph": graph,
     }).replaceAll("<", "\\u003c");
-    return `<link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Calculator MCP"><meta property="og:title" content="${escape(title)}"><meta property="og:url" content="${url}"><meta property="og:description" content="${escape(desc)}"><meta property="og:image" content="${origin}/share.png"><meta property="og:image:alt" content="Calculator MCP — ten calculators for AI assistants"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${json}</script>`;
+    return `<link rel="alternate" type="application/json" title="Calculator MCP tool catalog" href="/agents.json"><link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Calculator MCP"><meta property="og:title" content="${escape(title)}"><meta property="og:url" content="${url}"><meta property="og:description" content="${escape(desc)}"><meta property="og:image" content="${origin}/share.png"><meta property="og:image:alt" content="Calculator MCP — ten calculators for AI assistants"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${json}</script>`;
   };
   const tools: Record<string, [string, string, string]> = {
     ohio_sales_tax: [
@@ -180,6 +188,7 @@ export function pages(app: Express) {
     .join("");
   const render = (playground: string) =>
     index
+      .replace("<!--samples-->", JSON.stringify(examples))
       .replace("<!--navigation-->", navigation)
       .replace("<!--endpoint-->", origin + "/mcp")
       .replace("<!--cards-->", cards)
@@ -225,6 +234,8 @@ export function pages(app: Express) {
   app.get("/index.html", (_, res) => res.redirect(301, "/"));
   app.get("/", (_, res) => res.type("html").send(home));
   const paths = ["/"];
+  for (const item of reading.pages)
+    page(item.path, item.title, item.desc, item.body);
   function page(path: string, title: string, desc: string, body: string) {
     paths.push(path);
     const full =
@@ -232,8 +243,10 @@ export function pages(app: Express) {
       (path.startsWith("/tools/") ? " calculator and formula" : "") +
       " | " +
       brand;
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(full)}</title><meta name="description" content="${escape(desc)}">${meta(path, full, desc)}<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"></head><body>${navigation}<main class="guide"><div class="crumb"><a href="/">Calculator MCP</a> / ${escape(title)}</div><h1>${escape(title)}</h1><p>${escape(desc)}</p>${body}<footer><a href="/#methods">All methods</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></main></body></html>`;
-    app.get(path, (_, res) => res.type("html").send(html));
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(full)}</title><meta name="description" content="${escape(desc)}">${meta(path, full, desc)}<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><script src="/reading.js" defer></script></head><body>${navigation}<main class="guide editorial"><div class="crumb"><a href="/">Calculator MCP</a> / ${escape(title)}</div><h1>${escape(title)}</h1><p>${escape(desc)}</p>${body}<footer><a href="/#methods">All methods</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></main></body></html>`;
+    app.get(path, (req, res) =>
+      req.path !== path ? res.redirect(301, path) : res.type("html").send(html),
+    );
   }
   for (const [key, [title, method, example, limits, ...urls]] of Object.entries(
     guides,
@@ -252,7 +265,7 @@ export function pages(app: Express) {
         )
         .join(
           "",
-        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December 14, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>`,
+        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December 14, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
     );
   }
   page(

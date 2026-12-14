@@ -15,6 +15,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: node scripts/seo.mjs
+      - run: node scripts/check-agents.mjs
       - run: npm audit --omit=dev --audit-level=high
       - name: Package tested main revision
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

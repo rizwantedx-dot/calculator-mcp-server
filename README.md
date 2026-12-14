@@ -9,6 +9,14 @@
 
 [Connect your assistant](https://calculatormcp.store/#connect) · [Tool directory](#tool-directory) · [Local setup](#local-setup) · [Troubleshooting](#troubleshooting) · [Server health](https://calculatormcp.store/health)
 
+## For agents and developers
+
+[Agent guide](https://calculatormcp.store/agents/) · [Tool schemas and calls](https://calculatormcp.store/agents.json) · [Text index](https://calculatormcp.store/llms.txt) · [Guides and research](https://calculatormcp.store/blog/)
+
+The [Node.js example](public/agent-example.js) discovers the tool, calculates debt yield, checks the result and prints the method citation. From this repository with dependencies installed, run `node public/agent-example.js`. Pass an alternate MCP URL as the first argument for local testing.
+
+Use `tools/list` for live discovery. The JSON catalog is a convenience for planning before connecting. Each example contains a complete JSON-RPC message for use after initialization. Read `isError` before consuming `structuredContent`. Preserve requested units, source dates and estimates.
+
 ## Quick start
 
 Choose **Streamable HTTP**, name the server **Calculator MCP** and select **No authentication**. Copy this endpoint into your client. No API key or local installation is required.
