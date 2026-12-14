@@ -1,5 +1,6 @@
 const el = (id) => document.getElementById(id);
 const form = document.querySelector("form");
+let coverage;
 const examples = {
   ohio_sales_tax: {
     amount: 250,
@@ -34,7 +35,8 @@ const examples = {
     residual_value: 19000,
   },
   boat_shipping_estimate: {
-    route: "miami-fl-to-tampa-fl",
+    from_city: "Miami, FL",
+    to_city: "Tampa, FL",
     profile: "24 ft center console, 8.5 ft beam",
     season: "oct_mar",
   },
@@ -185,6 +187,33 @@ function select(tool, initial = false) {
     return input;
   }
   for (const [key, s] of Object.entries(tool.inputSchema.properties)) {
+    if (key === "route" && coverage) continue;
+    if (key === "from_city" && coverage) {
+      field(
+        key,
+        { enum: Object.keys(coverage.destinations) },
+        example.from_city,
+        true,
+      );
+      continue;
+    }
+    if (key === "to_city" && coverage) {
+      field(
+        key,
+        { enum: coverage.destinations[example.from_city] },
+        example.to_city,
+        true,
+      );
+      continue;
+    }
+    if (key === "zip") {
+      const input = field(key, s, "", false);
+      input.inputMode = "numeric";
+      input.maxLength = 5;
+      input.pattern = "[0-9]{5}";
+      add(input.parentElement, "small", "").id = "zip-feedback";
+      continue;
+    }
     if (key === "loans") {
       let count = 0;
       const addLoan = () => {
@@ -242,8 +271,34 @@ function sync() {
     toggle("total_price", f.mode.value === "total_price", true);
     toggle("price_per_sq_ft", f.mode.value !== "total_price", true);
   }
+  if (f.zip && coverage) {
+    const matches = coverage.zipAreas[f.zip.value] ?? [];
+    const note = el("zip-feedback");
+    note.textContent = !f.zip.value
+      ? ""
+      : matches.length === 1
+        ? "Estimated county: " +
+          matches[0] +
+          ". Verify the address before relying on this rate."
+        : matches.length
+          ? "Select the county: " + matches.join(", ")
+          : "ZIP not found. Clear ZIP and enter a county instead.";
+    f.county.required = matches.length !== 1;
+    f.county.placeholder = matches.length === 1 ? matches[0] : "Enter county";
+    f.county.setAttribute("list", "county-options");
+    let dl =
+      el("county-options") ?? add(f.county.parentElement, "datalist", "");
+    dl.id = "county-options";
+    dl.replaceChildren();
+    for (const county of matches) add(dl, "option", county).value = county;
+  }
   if (f.transit) {
-    const county = f.county.value
+    const county = (
+      f.county.value ||
+      (coverage?.zipAreas[f.zip.value]?.length === 1
+        ? coverage.zipAreas[f.zip.value][0]
+        : "")
+    )
       .trim()
       .replace(/ county$/i, "")
       .toLowerCase();
@@ -263,6 +318,17 @@ function sync() {
     toggle("hours_per_week", f.income_frequency.value !== "hourly");
 }
 form.oninput = (event) => {
+  if (event.target.name === "zip") {
+    form.elements.county.value = "";
+    form.elements.transit.value = "";
+  }
+  if (event.target.name === "from_city" && coverage) {
+    const input = form.elements.to_city;
+    input.replaceChildren();
+    add(input, "option", "Choose a destination").value = "";
+    for (const city of coverage.destinations[event.target.value] ?? [])
+      add(input, "option", city).value = city;
+  }
   if (event.target.name === "county" && form.elements.transit)
     form.elements.transit.value = "";
   sync();
@@ -365,8 +431,14 @@ form.onsubmit = async (e) => {
   if (request === revision && innerWidth < 690)
     box.scrollIntoView({ block: "nearest" });
 };
-rpc("tools/list")
-  .then(({ tools }) => {
+Promise.all([
+  rpc("tools/list"),
+  fetch("/coverage.json", { signal: AbortSignal.timeout(8000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null),
+])
+  .then(([{ tools }, options]) => {
+    coverage = options;
     for (const key of Object.keys(examples)) {
       const tool = tools.find((t) => t.name === key);
       if (tool)

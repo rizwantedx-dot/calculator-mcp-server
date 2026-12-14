@@ -1,3 +1,4 @@
+import { fresh, metroLabel } from "./coverage.js";
 import { registerAssistant } from "./assistant.js";
 import { brand, version, publicOrigin } from "./catalog.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -108,7 +109,7 @@ export function makeServer() {
       title: "Square Foot Price Calculator",
       annotations,
       description:
-        "Divide total price by area or estimate total property price from a unit price. Optional Nov 2026 US metro listing benchmarks.",
+        "Divide total price by area or estimate total property price from a unit price. Optional dated US metro listing benchmarks.",
       inputSchema: z.strictObject({
         mode: z
           .enum(["price_per_sq_ft", "total_price"])
@@ -153,7 +154,7 @@ export function makeServer() {
       const basic = calc.price(x.area_sq_ft, input, reverse);
       const norm = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "");
       const metro =
-        x.city && today() <= "2026-12-31"
+        x.city && today() <= fresh.metroThrough
           ? Object.keys(metros).find(
               (m) =>
                 norm(m) === norm(x.city!) ||
@@ -164,7 +165,7 @@ export function makeServer() {
         ? {
             ...basic,
             city_benchmark_per_sq_ft: metros[metro as keyof typeof metros],
-            benchmark_date: "2026-11",
+            benchmark_date: fresh.metroMonth,
             benchmark_metro: metro,
           }
         : basic;
@@ -176,7 +177,9 @@ export function makeServer() {
         metro
           ? [
               metro +
-                " metro median listing price, November 2026. Not an appraisal.",
+                " metro median listing price, " +
+                metroLabel +
+                ". Not an appraisal.",
             ]
           : x.city
             ? ["City benchmark unavailable. Arithmetic only."]
@@ -184,7 +187,8 @@ export function makeServer() {
         metro
           ? {
               name: "Square Foot Price Calculator metro listing data",
-              date: "2026-11",
+              date: fresh.metroMonth,
+              updated: fresh.checked,
               url: "https://www.squarefootpricecalculator.com/methodology/",
             }
           : undefined,

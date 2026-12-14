@@ -124,7 +124,9 @@ export function answer(
           result.benchmark_metro +
           " median listing price: " +
           f("city_benchmark_per_sq_ft") +
-          " per square foot in November 2026."
+          " per square foot in " +
+          result.benchmark_date +
+          "."
         : ""),
     roof_square_footage: () =>
       result.bundle_estimate +
@@ -159,7 +161,7 @@ export function answer(
       source_url,
       data_updated: data ? (data.updated ?? "2026-12-14") : null,
       data_effective_date: data?.date ?? null,
-      last_verified: "2026-12-14",
+      last_verified: data?.updated ?? "2026-12-14",
       calculation_version: version,
       data_source: data?.name ?? null,
       data_source_url: data?.url ?? null,

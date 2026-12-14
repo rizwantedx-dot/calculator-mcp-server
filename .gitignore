@@ -8,3 +8,4 @@ coverage/
 calculator-mcp-plan-*.md
 calculator-mcp-spec-*.md
 Calculator-MCP-Hostinger.zip
+__pycache__/

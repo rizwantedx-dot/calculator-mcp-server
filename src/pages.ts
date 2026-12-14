@@ -1,3 +1,4 @@
+import { destinations, zipAreas, fresh, ohioRange } from "./coverage.js";
 import { questions } from "./assistant.js";
 import type { Express } from "express";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,9 @@ export function pages(app: Express) {
   const index = readFileSync(
     new URL("../public/index.html", import.meta.url),
     "utf8",
+  );
+  app.get("/coverage.json", (_, res) =>
+    res.json({ destinations, zipAreas, fresh, ohioRange }),
   );
   const list = Object.entries(guides)
     .map(

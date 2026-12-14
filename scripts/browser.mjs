@@ -52,6 +52,23 @@ try {
   await page.getByRole("button", { name: "Remove last loan" }).click();
   assert.equal(await page.locator("#inputs input").count(), 4);
   assert.equal(await page.locator("nav button").count(), 10);
+  await page.getByRole("button",{name:"Ohio Sales Tax", exact:true}).click()
+  await page.locator('[name="zip"]').fill('43017')
+  assert.match(await page.locator('#zip-feedback').innerText(),/Delaware.*Franklin.*Union/)
+  await page.locator('[name="county"]').fill("Delaware")
+  assert.ok(await page.locator('[name="transit"]').isVisible())
+  await page.locator('[name="zip"]').fill('43215')
+  await page.locator('#submit').click()
+  await page.waitForSelector('#answer dl')
+  assert.match(await page.locator('#answer').innerText(),/Franklin County/)
+  await page.getByRole('button',{name:'Boat Shipping Route Estimates'}).click()
+  await page.locator('[name="from_city"]').selectOption('Orlando, FL')
+  assert.equal(await page.locator('[name="to_city"] option').count(),2)
+  await page.locator('[name="from_city"]').selectOption('Annapolis, MD')
+  await page.locator('[name="to_city"]').selectOption('Boston, MA')
+  await page.locator('#submit').click()
+  await page.waitForSelector('#answer dl')
+  assert.match(await page.locator('#answer').innerText(),/427 mi/)
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 });
     for (const button of await page.locator("nav button").all()) {

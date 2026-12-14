@@ -1,3 +1,4 @@
+import { periods, fresh, zipAreas } from "./coverage.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { guides, methodURL } from "./catalog.js";
@@ -7,7 +8,7 @@ import metros from "./data/metros.json" with { type: "json" };
 
 export const questions: Record<string, string> = {
   ohio_sales_tax:
-    "How much tax was added to $250 in Franklin County, Ohio on November 1, 2026?",
+    "How much tax was added to $250 in Ohio ZIP 43215 on November 1, 2026?",
   ohio_sales_tax_reverse:
     "How much tax was already included in a $108 Franklin County, Ohio receipt on November 1, 2026?",
   maryland_paycheck:
@@ -111,8 +112,9 @@ export function registerAssistant(server: McpServer) {
           mimeType: "application/json",
           text: JSON.stringify({
             ohio: {
-              from: "2026-10-01",
-              through: "2026-12-31",
+              from: periods[0].from,
+              zip_area_count: Object.keys(zipAreas).length,
+              through: periods[periods.length - 1].through,
               districts: Object.keys(ohio),
             },
             payroll: {
@@ -121,12 +123,12 @@ export function registerAssistant(server: McpServer) {
               maximum_annual_wages: 200000,
             },
             boats: {
-              review_through: "2026-12-31",
+              review_through: fresh.boatThrough,
               routes: routes.map((r) => r.route),
             },
             benchmarks: {
-              month: "2026-11",
-              review_through: "2026-12-31",
+              month: fresh.metroMonth,
+              review_through: fresh.metroThrough,
               metros: Object.keys(metros),
             },
           }),

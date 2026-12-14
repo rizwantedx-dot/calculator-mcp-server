@@ -1,0 +1,30 @@
+{
+  "year": 2026,
+  "kyDeduction": 3360,
+  "kyRate": 3.5,
+  "mdFlat": {
+    "Allegany": 3.2,
+    "Baltimore County": 3.2,
+    "Baltimore City": 3.2,
+    "Calvert": 3.2,
+    "Caroline": 3.2,
+    "Carroll": 3.03,
+    "Cecil": 2.74,
+    "Charles": 3.03,
+    "Dorchester": 3.3,
+    "Garrett": 2.65,
+    "Harford": 3.06,
+    "Howard": 3.2,
+    "Kent": 3.3,
+    "Montgomery": 3.2,
+    "Prince George's": 3.2,
+    "Queen Anne's": 3.2,
+    "St. Mary's": 3.2,
+    "Somerset": 3.2,
+    "Talbot": 2.4,
+    "Washington": 2.95,
+    "Wicomico": 3.2,
+    "Worcester": 2.25
+  },
+  "structure": "ac5afff72757872f313a812166a58b76ac87b8b91194cf2dc319a15abaf416e0"
+}

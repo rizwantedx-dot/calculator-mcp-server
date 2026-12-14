@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { makeServer } from "../src/mcp-server.js";
+import routes from "../src/data/boats.json" with { type: "json" };
 import { resolve } from "node:path";
 
 test("standalone local client works with no port, HTTP server or public domain", async () => {
@@ -57,7 +58,7 @@ test("standalone local client works with no port, HTTP server or public domain",
     });
     expect(
       JSON.parse(String(coverage.contents[0].text)).boats.routes,
-    ).toHaveLength(12);
+    ).toHaveLength(routes.length);
   } finally {
     await client.close();
   }

@@ -1,3 +1,5 @@
+import payroll from "./data/payroll.json" with { type: "json" };
+import { fresh } from "./coverage.js";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Decimal as D } from "decimal.js";
@@ -23,30 +25,9 @@ const status = {
   head_of_household: [24150, 17700, 67450, 105700],
 };
 const counties: Record<string, number> = {
-  Allegany: 3.2,
+  ...payroll.mdFlat,
   "Anne Arundel": 0,
-  "Baltimore County": 3.2,
-  "Baltimore City": 3.2,
-  Calvert: 3.2,
-  Caroline: 3.2,
-  Carroll: 3.03,
-  Cecil: 2.74,
-  Charles: 3.03,
-  Dorchester: 3.3,
   Frederick: 0,
-  Garrett: 2.65,
-  Harford: 3.06,
-  Howard: 3.2,
-  Kent: 3.3,
-  Montgomery: 3.2,
-  "Prince George's": 3.2,
-  "Queen Anne's": 3.2,
-  "St. Mary's": 3.2,
-  Somerset: 3.2,
-  Talbot: 2.4,
-  Washington: 2.95,
-  Wicomico: 3.2,
-  Worcester: 2.25,
 };
 const mdUrl =
   "https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf";
@@ -221,7 +202,7 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
         "What combined local occupational tax percentage applies to your gross wages? Use 0 only if you confirmed no local tax applies.",
         "missing_rate",
       );
-    state = tax(wages.minus(3360), [], [3.5]);
+    state = tax(wages.minus(payroll.kyDeduction), [], [payroll.kyRate]);
     local = tax(gross, [], [x.occupational_tax_percent]);
     assumptions.push(
       "Kentucky resident. Supplied combined local rate " +
@@ -260,6 +241,7 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
         ? "Maryland Comptroller and IRS"
         : "Kentucky Department of Revenue and IRS",
       date: "2026-01-01",
+      updated: fresh.checked,
       url: isMD ? mdUrl : kyUrl,
       other: isMD
         ? [

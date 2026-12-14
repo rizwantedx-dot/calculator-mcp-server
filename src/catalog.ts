@@ -1,5 +1,6 @@
+import { ohioRange, fresh, metroLabel, routes } from "./coverage.js";
 export const brand = "Calculator MCP";
-export const version = "0.4.0";
+export const version = "0.5.0";
 export const production = process.env.NODE_ENV === "production";
 export const host = process.env.HOST || (production ? "0.0.0.0" : "127.0.0.1");
 export function publicOrigin() {
@@ -34,16 +35,24 @@ export const guides: Record<
     "Ohio sales tax",
     "Add taxable shipping to the price. Multiply by the county and transit rate, round to cents, then add the tax.",
     "For a $250 taxable purchase in Franklin County on November 1, 2026, 8% adds $20. The total is $270.",
-    "October through December 2026 only. Confirm the district for Delaware, Fairfield, Licking, Union and Wood counties.",
+    "Coverage: " +
+      ohioRange +
+      ". ZIP areas approximate county boundaries. Confirm the district for Delaware, Fairfield, Licking, Union and Wood counties.",
     oh,
+    "https://tax.ohio.gov/business/sales-and-use-tax/sales-and-use-tax",
+    "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
     "https://ohiosalestaxcalculator.com/",
   ],
   ohio_sales_tax_reverse: [
     "Ohio tax included in a receipt",
     "Divide the receipt total by one plus the tax rate as a decimal. Subtract the rounded base from the receipt total.",
     "A $108 Franklin County receipt at 8% in November 2026 contains $8 tax and $100 before tax.",
-    "Use only for a fully taxable purchase with one rate during Q4 2026.",
+    "Use only for a fully taxable purchase with one rate during " +
+      ohioRange +
+      ".",
     oh,
+    "https://tax.ohio.gov/business/sales-and-use-tax/sales-and-use-tax",
+    "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
     "https://ohiosalestaxcalculator.com/",
   ],
   maryland_paycheck: [
@@ -73,8 +82,12 @@ export const guides: Record<
   boat_shipping_estimate: [
     "Boat shipping costs",
     "Match a published road route, vessel profile and season. Divide each end of the freight range by road miles for an average cost per mile.",
-    "Miami to Tampa, 239 miles, for a 24 ft center console with an 8.5 ft beam on a carrier trailer costs an estimated $515–$772 in the October–March example.",
-    "December 2026 snapshot covering 12 directed routes and four profiles. Permits, escorts and access can change a quote.",
+    "For a Miami to Tampa example, choose a 24 ft center console with an 8.5 ft beam and compare October–March against April–September.",
+    "Snapshot checked " +
+      fresh.checked +
+      " covering " +
+      routes.length +
+      " directed routes and four profiles. Permits, escorts and access can change a quote.",
     "https://www.boatshippingcostcalculator.org/shipping/from-miami-fl-to-tampa-fl/",
   ],
   roof_square_footage: [
@@ -88,7 +101,9 @@ export const guides: Record<
     "Price per square foot",
     "Divide total price by livable area, or multiply a known unit price by area to estimate a total.",
     "A $360,000 property with 1,800 square feet costs $200 per square foot.",
-    "Optional comparisons use November 2026 median metro listing prices. An individual appraisal also depends on condition and location.",
+    "Optional comparisons use " +
+      metroLabel +
+      " median metro listing prices. An individual appraisal also depends on condition and location.",
     "https://www.squarefootpricecalculator.com/",
   ],
   debt_yield: [

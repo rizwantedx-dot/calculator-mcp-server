@@ -1,3 +1,4 @@
+import { fresh, periods, zipAreas } from "../src/coverage.js";
 import { expect, test, beforeAll, afterAll, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -36,6 +37,7 @@ const boat = {
   profile: "24 ft center console, 8.5 ft beam",
   season: "oct_mar",
 };
+const miami = routes.find((r) => r.route === boat.route)!.prices;
 const examples: [string, Record<string, unknown>, Record<string, unknown>][] = [
   [
     "ohio_sales_tax",
@@ -87,12 +89,12 @@ const examples: [string, Record<string, unknown>, Record<string, unknown>][] = [
   [
     "boat_shipping_estimate",
     boat,
-    { distance_miles: 239, estimate_low: 515, estimate_high: 772 },
+    { distance_miles: 239, estimate_low: miami[4], estimate_high: miami[5] },
   ],
   [
     "boat_shipping_estimate",
     { ...boat, season: "apr_sep" },
-    { estimate_low: 567, estimate_high: 849 },
+    { estimate_low: miami[6], estimate_high: miami[7] },
   ],
   [
     "maryland_paycheck",
@@ -139,7 +141,7 @@ const examples: [string, Record<string, unknown>, Record<string, unknown>][] = [
       total_price: 360000,
       city: "Houston, TX",
     },
-    { price_per_sq_ft: 200, city_benchmark_per_sq_ft: 167 },
+    { price_per_sq_ft: 200, city_benchmark_per_sq_ft: metros["Houston, TX"] },
   ],
   [
     "debt_yield",
@@ -177,7 +179,7 @@ const invalid: [string, Record<string, unknown>][] = [
   ["ohio_sales_tax", { county: "Franklin", amount: 100, transit: "COTA" }],
   [
     "ohio_sales_tax_reverse",
-    { county: "Franklin", total: 108, purchase_date: "2027-01-01" },
+    { county: "Franklin", total: 108, purchase_date: "2026-09-30" },
   ],
   ["ohio_sales_tax_reverse", { county: "Missing", total: 108 }],
   ["lease_vs_buy_car", { ...lease, annual_miles: 12000 }],
@@ -203,7 +205,7 @@ test.each(invalid)("%s declines unsafe assumptions %#", async (name, args) => {
 test("snapshots cover the announced data", () => {
   expect(Object.keys(ohio)).toHaveLength(93);
   expect(Object.keys(metros)).toHaveLength(52);
-  expect(routes).toHaveLength(12);
+  expect(routes.length).toBeGreaterThanOrEqual(211);
   for (const row of routes) {
     expect(row.prices).toHaveLength(16);
     for (let i = 0; i < 16; i += 2)
@@ -211,7 +213,7 @@ test("snapshots cover the announced data", () => {
   }
 });
 test("expired data cannot silently drive a current calculation", async () => {
-  vi.setSystemTime(new Date("2027-01-01T06:00:00Z"));
+  vi.setSystemTime(new Date("2099-01-01T06:00:00Z"));
   expect((await run("boat_shipping_estimate", boat)).isError).toBe(true);
   expect(
     (await run("ohio_sales_tax", { county: "Franklin", amount: 10 })).isError,
@@ -227,4 +229,66 @@ test("expired data cannot silently drive a current calculation", async () => {
     price_per_sq_ft: 100,
     total_price: 200000,
   });
+});
+
+test("ZIP lookup selects a quarter and handles split areas and districts", async () => {
+  vi.setSystemTime(new Date("2026-12-14T16:00:00Z"));
+  expect(Object.keys(zipAreas).length).toBeGreaterThan(1200);
+  const ask = (args: Record<string, unknown>) =>
+    run("ohio_sales_tax", { amount: 100, ...args });
+  expect((await ask({ zip: "43215" })).structuredContent?.result).toMatchObject(
+    { county: "Franklin", tax: 8 },
+  );
+  expect((await ask({ zip: "43017" }))._meta?.code).toBe("ambiguous_zip");
+  expect((await ask({ zip: "43017", county: "Wood" }))._meta?.code).toBe(
+    "conflicting_input",
+  );
+  expect((await ask({ zip: "43017", county: "Delaware" }))._meta?.code).toBe(
+    "ambiguous_location",
+  );
+  expect(
+    (await ask({ zip: "43017", county: "Delaware", transit: "COTA" }))
+      .structuredContent?.result,
+  ).toMatchObject({ tax: 8 });
+  expect((await ask({ zip: "99999" }))._meta?.code).toBe("unknown_zip");
+  expect((await ask({}))._meta?.code).toBe("missing_location");
+  const q1 = await run("ohio_sales_tax_reverse", {
+    zip: "43215",
+    purchase_date: "2027-03-31",
+    total: 108,
+  });
+  expect(q1.structuredContent?.data_effective_date).toEqual("2027-01-01");
+  expect(q1.structuredContent?.result).toMatchObject({
+    tax: 8,
+    pre_tax_amount: 100,
+  });
+  expect(periods[1].rates).toMatchObject({ Warren: 7.25 });
+});
+test("a new city pair resolves only in the published direction", async () => {
+  vi.setSystemTime(new Date(fresh.checked + "T16:00:00Z"));
+  const args = {
+    profile: boat.profile,
+    season: boat.season,
+    from_city: "Annapolis, MD",
+    to_city: "Boston, MA",
+  };
+  const trip = await run("boat_shipping_estimate", args);
+  expect(trip.structuredContent?.result).toMatchObject({
+    distance_miles: 427,
+    estimate_low: routes.find((r) => r.route === "annapolis-md-to-boston-ma")!
+      .prices[4],
+  });
+  expect(
+    (
+      await run("boat_shipping_estimate", {
+        ...args,
+        from_city: "Houston, TX",
+        to_city: "Orlando, FL",
+      })
+    ).isError,
+  ).toBe(true);
+  expect(
+    (await run("boat_shipping_estimate", { ...args, route: boat.route }))
+      .isError,
+  ).toBe(true);
 });

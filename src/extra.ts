@@ -2,7 +2,16 @@ import { z } from "zod";
 import { Decimal as D } from "decimal.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import ohio from "./data/ohio.json" with { type: "json" };
-import routes from "./data/boats.json" with { type: "json" };
+import {
+  periods,
+  routes,
+  zipAreas,
+  ohioRange,
+  findCity,
+  cityName,
+  destinations,
+  fresh,
+} from "./coverage.js";
 import {
   common,
   answer,
@@ -16,7 +25,17 @@ const n = z.number(),
   dollars = z.number().min(0).max(1e10).multipleOf(0.01);
 const name = z.string().trim().min(1).max(80);
 const location = {
-  county: name.describe("Ohio county. Ask if only a city or ZIP is known."),
+  county: name
+    .optional()
+    .describe("Ohio county. Required if the ZIP spans counties."),
+  zip: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/)
+    .optional()
+    .describe(
+      "Five-digit Ohio ZIP for a county estimate. Supply a ZIP or county.",
+    ),
   transit: z
     .enum(["none", "COTA", "TARTA"])
     .optional()
@@ -75,19 +94,60 @@ export function ohioTax(
   shipping = 0,
 ) {
   const date = x.purchase_date ?? today();
-  if (date < "2026-10-01" || date > "2026-12-31")
+  const period = periods.find((p) => date >= p.from && date <= p.through);
+  if (!period)
     return error(
-      "Ohio coverage is October through December 2026. Check the state finder for other dates.",
+      "Ohio coverage: " +
+        ohioRange +
+        ". Check the state finder for other dates.",
       "data_unavailable",
     );
+  const rates: Record<string, number> = period.rates;
+  const matches = x.zip ? zipAreas[x.zip] : undefined;
+  if (x.zip && !matches)
+    return error(
+      "This ZIP is outside the Census coverage. Verify the Ohio county and retry with county alone.",
+      "unknown_zip",
+    );
+  if (!x.county && !matches)
+    return error(
+      "What is the Ohio ZIP or county for this purchase? No street address needed.",
+      "missing_location",
+    );
+  if (!x.county && matches && matches.length > 1)
+    return error(
+      "Which Ohio county applies? " +
+        matches
+          .map(
+            (c) =>
+              c +
+              " (" +
+              [rates[c], rates[c + " COTA"], rates[c + " TARTA"]]
+                .filter(Boolean)
+                .map((r) => r + "%")
+                .join(" or ") +
+              ")",
+          )
+          .join(", ") +
+        ". Confirm the county before calculating.",
+      "ambiguous_zip",
+    );
+  const submitted = x.county ?? matches![0];
   const county = Object.keys(ohio).find(
     (k) =>
       !/(COTA|TARTA)/.test(k) &&
-      k.toLowerCase() === x.county.replace(/\s+county$/i, "").toLowerCase(),
+      k.toLowerCase() === submitted.replace(/\s+county$/i, "").toLowerCase(),
   );
-  if (!county) return error(suggestCounty(x.county), "unknown_county");
+  if (!county) return error(suggestCounty(submitted), "unknown_county");
+  if (matches && !matches.includes(county))
+    return error(
+      "The ZIP does not match this county. Census area includes " +
+        matches.join(", ") +
+        ". Confirm the county or correct the ZIP.",
+      "conflicting_input",
+    );
   const district = county === "Wood" ? "TARTA" : "COTA";
-  const rates: Record<string, number> = ohio;
+
   const local = rates[county + " " + district];
   if (local && !x.transit)
     return error(
@@ -133,6 +193,11 @@ export function ohioTax(
     "ohiosalestaxcalculator.com/",
     result,
     [
+      ...(x.zip
+        ? [
+            "County estimated from a 2020 Census ZIP area. Verify the exact taxing jurisdiction with Ohio's Finder.",
+          ]
+        : []),
       county +
         " County, " +
         (x.transit ?? "standard district") +
@@ -144,9 +209,19 @@ export function ohioTax(
         : "Taxable shipping $" + shipping.toFixed(2) + " included.",
     ],
     {
-      name: "Ohio Department of Taxation Q4 2026",
-      url: "https://tax.ohio.gov/business/sales-and-use-tax/rate-tables/by-county-q4-2026",
-      date: "2026-10-01",
+      name: "Ohio Department of Taxation",
+      url: period.url,
+      date: period.from,
+      updated: fresh.checked,
+      other: [
+        ...(period.basis!==period.url?[period.basis]:[]),
+        ...(x.zip
+          ? [
+              "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+              "https://thefinder.tax.ohio.gov/",
+            ]
+          : []),
+      ],
     },
     reverse
       ? "Pre-tax $" + base.toFixed(2) + " plus $" + tax.toFixed(2) + " tax."
@@ -299,7 +374,9 @@ export function registerExtra(server: McpServer) {
       annotations,
       title: "Ohio Sales Tax",
       description:
-        "Add Ohio sales tax to a pre-tax price. Ask for county and any applicable transit district. Coverage Q4 2026.",
+        "Add Ohio sales tax to a pre-tax price. Use ZIP or county. Confirm split jurisdictions. Coverage " +
+        ohioRange +
+        ". ",
       inputSchema: z.strictObject({
         ...location,
         amount: money,
@@ -320,7 +397,9 @@ export function registerExtra(server: McpServer) {
       annotations,
       title: "Ohio Tax Included",
       description:
-        "Extract Ohio sales tax from a receipt total that already includes tax. Q4 2026 only.",
+        "Extract Ohio sales tax from a receipt total that already includes tax. Use ZIP or county. Coverage " +
+        ohioRange +
+        ".",
       inputSchema: z.strictObject({ ...location, total: money }),
       outputSchema: {
         ...common,
@@ -361,7 +440,22 @@ export function registerExtra(server: McpServer) {
       description:
         "Look up published carrier-trailer road estimates. Use only a matching route and boat profile. Ask for season. No custom quotes.",
       inputSchema: z.strictObject({
-        route: z.enum(routes.map((r) => r.route)),
+        route: name
+          .optional()
+          .describe(
+            "Existing directed route slug such as miami-fl-to-tampa-fl. Alternatively supply from_city and to_city.",
+          ),
+        from_city: name
+          .optional()
+          .describe(
+            "Pickup city and state. Supported cities: " +
+              Object.keys(destinations).join("; "),
+          ),
+        to_city: name
+          .optional()
+          .describe(
+            "Delivery city and state, such as Tampa, FL. Never substitute a nearby city.",
+          ),
         profile: z.enum(profiles),
         season: z.enum(["apr_sep", "oct_mar"]),
       }),
@@ -378,9 +472,34 @@ export function registerExtra(server: McpServer) {
       },
     },
     (x) => {
-      if (today() > "2026-12-31")
+      if (today() > fresh.boatThrough)
         return error("Route estimates need a new review.", "data_unavailable");
-      const row = routes.find((r) => r.route === x.route)!;
+      if (x.route && (x.from_city || x.to_city))
+        return error(
+          "Give either a route or a city pair.",
+          "conflicting_input",
+        );
+      if (!x.route && (!x.from_city || !x.to_city))
+        return error(
+          "Which pickup and delivery cities should I use? Include each state.",
+          "missing_location",
+        );
+      const from = findCity(x.from_city ?? ""),
+        to = findCity(x.to_city ?? "");
+      const row = routes.find(
+        (r) => r.route === (x.route ?? from + "-to-" + to),
+      );
+      if (!row)
+        return error(
+          from
+            ? "No published price for this trip. Available destinations from " +
+                cityName(from) +
+                ": " +
+                destinations[cityName(from)].join("; ")
+            : "This route is not listed. Check the cities and states or use the full boat calculator for a custom route.",
+          "unknown_place",
+        );
+      const trip = row.route.split("-to-").map(cityName).join(" → ");
       const i =
         profiles.indexOf(x.profile) * 4 + (x.season === "apr_sep" ? 2 : 0);
       const [lo, hi] = row.prices.slice(i, i + 2);
@@ -401,7 +520,7 @@ export function registerExtra(server: McpServer) {
         [
           x.profile +
             " on carrier trailer. " +
-            x.route +
+            trip +
             ", " +
             (x.season === "apr_sep" ? "Apr–Sep" : "Oct–Mar") +
             ".",
@@ -410,7 +529,8 @@ export function registerExtra(server: McpServer) {
         {
           name: "Boat Shipping Cost Calculator route table snapshot",
           url: "https://" + site,
-          date: "2026-12-14",
+          date: fresh.checked,
+          updated: fresh.checked,
         },
         "Estimated freight $" + lo + "–$" + hi + ".",
       );

@@ -4,6 +4,12 @@ A local TypeScript MCP server with ten calculators for sales tax, take-home pay,
 
 After starting the server, open [the preview](http://127.0.0.1:8788/) for editable examples and copyable results. The browser sends the same tool calls as an MCP client. Inputs stay out of the URL. Links to calculator websites include the tool name in campaign tags.
 
+## Coverage
+
+- Ohio forward and reverse sales tax accept a county or five-digit ZIP. Try “How much tax on $250 in 43215 on November 1, 2026?” ZIP areas are approximate. The tool asks for confirmation in split jurisdictions.
+- Boat freight covers 211 directed routes. Supply a pickup and destination city, supported vessel profile and season. For example, compare October–March with April–September from Annapolis, MD to Boston, MA for a 24 ft center console with an 8.5 ft beam.
+- [Automatic refresh checks](DATA.md#automatic-updates) run twice weekly. The installed dataset changes when a new validated build is deployed.
+
 ## Connect a client
 
 The planned public endpoint is `https://calculatormcp.store/mcp`. Until deployment, use the local URL below. The [connection panel](http://127.0.0.1:8788/#connect) includes setup for ChatGPT, Codex, Claude, Claude Code, Google Antigravity, VS Code and Cursor. Test an example there before connecting.
