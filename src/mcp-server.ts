@@ -1,0 +1,217 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import * as calc from "./calc.js";
+
+import {
+  answer,
+  annotations,
+  common,
+  money,
+  error,
+  today,
+} from "./envelope.js";
+import { registerExtra } from "./extra.js";
+import { registerPayroll } from "./payroll.js";
+import metros from "./data/metros.json" with { type: "json" };
+const n = z.number();
+const dimension = n.min(0.01).max(100000);
+export function makeServer() {
+  const server = new McpServer({ name: "calculator-mcp-server", version: "0.2.0" });
+  server.registerTool(
+    "debt_yield",
+    {
+      title: "Debt Yield Calculator",
+      annotations,
+      description:
+        "Calculate commercial loan debt yield from annual net operating income and loan balance. Include property value for LTV.",
+      inputSchema: z.strictObject({
+        net_operating_income: money.describe("Annual NOI, USD"),
+        loan_amount: money.describe("Loan balance, USD"),
+        property_value: money.optional().describe("Property value, USD"),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({ debt_yield_percent: n, ltv_percent: n.optional() }),
+      },
+    },
+    (x) =>
+      answer(
+        "debt_yield",
+        "Debt Yield Calculator",
+        "debtyieldcalculation.com",
+        calc.debt(x.net_operating_income, x.loan_amount, x.property_value),
+        ["NOI is annual."],
+      ),
+  );
+
+  server.registerTool(
+    "blended_rate",
+    {
+      title: "Blended Rate Calculator",
+      annotations,
+      description:
+        "Calculate the balance-weighted annual interest rate and simple annual interest for two to ten loans.",
+      inputSchema: z.strictObject({
+        loans: z
+          .array(
+            z.strictObject({
+              balance: money.describe("Outstanding USD"),
+              rate_percent: n
+                .min(0)
+                .max(100)
+                .describe("Annual percent, 5 means 5%"),
+            }),
+          )
+          .min(2)
+          .max(10),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({
+          total_balance: n,
+          blended_rate_percent: n,
+          annual_interest: n,
+        }),
+      },
+    },
+    (x) =>
+      answer(
+        "blended_rate",
+        "Blended Rate Calculator",
+        "blendedratecalculator.net",
+        calc.blended(x.loans),
+        [
+          "Balances and rates stay constant. Interest excludes compounding and fees.",
+        ],
+      ),
+  );
+
+  server.registerTool(
+    "square_foot_price",
+    {
+      title: "Square Foot Price Calculator",
+      annotations,
+      description:
+        "Divide total price by area or estimate total property price from a unit price. Optional Nov 2026 US metro listing benchmarks.",
+      inputSchema: z.strictObject({
+        mode: z.enum(["price_per_sq_ft", "total_price"]),
+        area_sq_ft: n.min(0.01).max(1e9),
+        total_price: money.optional(),
+        price_per_sq_ft: money.max(1e6).optional(),
+        city: z.string().trim().min(1).max(100).optional(),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({
+          total_price: n,
+          price_per_sq_ft: n,
+          area_sq_ft: n,
+          city_benchmark_per_sq_ft: n.optional(),
+          benchmark_date: z.string().optional(),
+          benchmark_metro: z.string().optional(),
+        }),
+      },
+    },
+    (x) => {
+      const reverse = x.mode === "total_price";
+      const input = reverse ? x.price_per_sq_ft : x.total_price;
+      if (
+        input === undefined ||
+        (reverse ? x.total_price : x.price_per_sq_ft) !== undefined
+      )
+        return error(
+          "Provide only " +
+            (reverse ? "price_per_sq_ft" : "total_price") +
+            " with area_sq_ft for this mode.",
+        );
+      const basic = calc.price(x.area_sq_ft, input, reverse);
+      const norm = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "");
+      const metro =
+        x.city && today() <= "2026-12-31"
+          ? Object.keys(metros).find(
+              (m) =>
+                norm(m) === norm(x.city!) ||
+                norm(m.split(",")[0]) === norm(x.city!),
+            )
+          : undefined;
+      const result = metro
+        ? {
+            ...basic,
+            city_benchmark_per_sq_ft: metros[metro as keyof typeof metros],
+            benchmark_date: "2026-11",
+            benchmark_metro: metro,
+          }
+        : basic;
+      return answer(
+        "square_foot_price",
+        "Square Foot Price Calculator",
+        "squarefootpricecalculator.com/",
+        result,
+        metro
+          ? [
+              metro +
+                " metro median listing price, November 2026. Not an appraisal.",
+            ]
+          : x.city
+            ? ["City benchmark unavailable. Arithmetic only."]
+            : [],
+        metro
+          ? {
+              name: "Square Foot Price Calculator metro listing data",
+              date: "2026-11",
+              url: "https://www.squarefootpricecalculator.com/methodology/",
+            }
+          : undefined,
+      );
+    },
+  );
+
+  server.registerTool(
+    "roof_square_footage",
+    {
+      title: "Roof Square Footage Calculator",
+      annotations,
+      description:
+        "Estimate roof area, roofing squares and whole shingle bundles for a simple uniform pitch. Include overhangs in the dimensions.",
+      inputSchema: z.strictObject({
+        length_ft: dimension,
+        width_ft: dimension,
+        pitch: z
+          .string()
+          .regex(/^(?:[0-9]|1[0-9]|2[0-4])\/12$/)
+          .optional(),
+        waste_percent: n.min(0).max(30).optional(),
+        bundles_per_square: n.int().min(1).max(20).optional(),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({
+          footprint_sq_ft: n,
+          pitch_factor: n,
+          roof_area_sq_ft: n,
+          roofing_squares: n,
+          squares_with_waste: n,
+          bundle_estimate: n.int(),
+        }),
+      },
+    },
+    (x) => {
+      const pitch = x.pitch ?? "6/12",
+        waste = x.waste_percent ?? 10,
+        bundles = x.bundles_per_square ?? 3;
+      return answer(
+        "roof_square_footage",
+        "Roof Square Footage Calculator",
+        "roofsquarefootagecalculator.com",
+        calc.roof(x.length_ft, x.width_ft, parseInt(pitch, 10), waste, bundles),
+        [
+          "Uniform " + pitch + " pitch. Dimensions include overhangs.",
+          waste + "% waste and " + bundles + " bundles per square.",
+        ],
+      );
+    },
+  );
+  registerExtra(server);
+  registerPayroll(server);
+  return server;
+}

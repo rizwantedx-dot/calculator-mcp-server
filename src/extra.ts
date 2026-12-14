@@ -1,0 +1,382 @@
+import { z } from "zod";
+import { Decimal as D } from "decimal.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import ohio from "./data/ohio.json" with { type: "json" };
+import routes from "./data/boats.json" with { type: "json" };
+import {
+  common,
+  answer,
+  annotations,
+  error,
+  money,
+  today,
+} from "./envelope.js";
+
+const n = z.number(),
+  dollars = z.number().min(0).max(1e10).multipleOf(0.01);
+const name = z.string().trim().min(1).max(80);
+const location = {
+  county: name.describe("Ohio county. Ask if only a city or ZIP is known."),
+  transit: z
+    .enum(["none", "COTA", "TARTA"])
+    .optional()
+    .describe(
+      "For split counties, confirm the applicable transit district or none.",
+    ),
+  purchase_date: z.iso
+    .date()
+    .optional()
+    .describe("Eastern calendar date, defaults to today"),
+};
+const splits: Record<string, string> = {
+  Delaware: "Columbus, Dublin or Westerville",
+  Fairfield: "Columbus or Reynoldsburg",
+  Licking: "Reynoldsburg",
+  Union: "Dublin",
+  Wood: "Rossford",
+};
+const cents = (x: D) => x.toDecimalPlaces(2).toNumber();
+export function ohioTax(
+  x: z.infer<z.ZodObject<typeof location>>,
+  amount: number,
+  reverse: boolean,
+  shipping = 0,
+) {
+  const date = x.purchase_date ?? today();
+  if (date < "2026-10-01" || date > "2026-12-31")
+    return error(
+      "Ohio coverage is October through December 2026. Check the state finder for other dates.",
+      "data_unavailable",
+    );
+  const county = Object.keys(ohio).find(
+    (k) =>
+      !/(COTA|TARTA)/.test(k) &&
+      k.toLowerCase() === x.county.replace(/\s+county$/i, "").toLowerCase(),
+  );
+  if (!county)
+    return error(
+      "Check the Ohio county spelling. Example: Franklin County.",
+      "unknown_county",
+    );
+  const district = county === "Wood" ? "TARTA" : "COTA";
+  const rates: Record<string, number> = ohio;
+  const local = rates[county + " " + district];
+  if (local && !x.transit)
+    return error(
+      "Is the purchase inside " +
+        splits[county] +
+        " in " +
+        county +
+        " County? Use " +
+        district +
+        " (" +
+        local +
+        "%) there or none (" +
+        rates[county] +
+        "%) elsewhere.",
+      "ambiguous_location",
+    );
+  if (x.transit && x.transit !== "none" && (!local || x.transit !== district))
+    return error(
+      "Transit district does not match this county. Confirm the location.",
+      "conflicting_input",
+    );
+  const rate = x.transit === district ? local : rates[county];
+  const base = reverse
+    ? new D(amount).div(new D(rate).div(100).plus(1)).toDecimalPlaces(2)
+    : new D(amount).plus(shipping);
+  const tax = reverse
+    ? new D(amount).minus(base)
+    : base.mul(rate).div(100).toDecimalPlaces(2);
+  const result = {
+    county,
+    rate_percent: rate,
+    state_rate_percent: 5.75,
+    local_rate_percent: cents(new D(rate).minus(5.75)),
+    ...(reverse
+      ? { pre_tax_amount: cents(base) }
+      : { taxable_amount: cents(base) }),
+    tax: cents(tax),
+    total: cents(base.plus(tax)),
+  };
+  return answer(
+    reverse ? "ohio_sales_tax_reverse" : "ohio_sales_tax",
+    "Ohio Sales Tax Calculator",
+    "ohiosalestaxcalculator.com/",
+    result,
+    [
+      county +
+        " County, " +
+        (x.transit ?? "standard district") +
+        " on " +
+        date +
+        ". General taxable goods only.",
+      reverse
+        ? "Tax included in total."
+        : "Taxable shipping $" + shipping.toFixed(2) + " included.",
+    ],
+    {
+      name: "Ohio Department of Taxation Q4 2026",
+      url: "https://tax.ohio.gov/business/sales-and-use-tax/rate-tables/by-county-q4-2026",
+      date: "2026-10-01",
+    },
+    reverse
+      ? "Pre-tax $" + base.toFixed(2) + " plus $" + tax.toFixed(2) + " tax."
+      : "Total $" +
+          result.total.toFixed(2) +
+          " including $" +
+          tax.toFixed(2) +
+          " tax.",
+  );
+}
+const lease = z.strictObject({
+  car_price: money,
+  lease_monthly_payment: money,
+  lease_down_payment: dollars,
+  term_months: n.int().min(1).max(120),
+  buy_down_payment: dollars,
+  loan_apr_percent: n.min(0).max(100),
+  loan_term_months: n
+    .int()
+    .min(1)
+    .max(120)
+    .optional()
+    .describe("Defaults to comparison term"),
+  residual_value: dollars.describe(
+    "Expected resale price in dollars at comparison end",
+  ),
+  annual_miles: n.int().min(0).max(200000).optional(),
+  miles_limit: n
+    .int()
+    .min(0)
+    .max(200000)
+    .optional()
+    .describe("Annual allowance"),
+  excess_mile_fee: dollars.max(10).optional(),
+  lease_other_costs: dollars.optional(),
+  buy_other_costs: dollars.optional(),
+});
+export function compare(x: z.infer<typeof lease>) {
+  if (x.buy_down_payment > x.car_price)
+    return error("Buy down payment cannot exceed car price.");
+  const mileage = [x.annual_miles, x.miles_limit, x.excess_mile_fee].filter(
+    (v) => v !== undefined,
+  );
+  if (mileage.length > 0 && mileage.length < 3)
+    return error(
+      "Give annual_miles, miles_limit and excess_mile_fee together.",
+    );
+  const m = x.term_months,
+    term = x.loan_term_months ?? m,
+    k = Math.min(m, term);
+  const r = new D(x.loan_apr_percent).div(1200),
+    p = new D(x.car_price).minus(x.buy_down_payment);
+  const payment = r.isZero()
+    ? p.div(term)
+    : p.mul(r).div(new D(1).minus(r.plus(1).pow(-term)));
+  const balance =
+    k === term
+      ? new D(0)
+      : r.isZero()
+        ? p.minus(payment.mul(k))
+        : payment.mul(new D(1).minus(r.plus(1).pow(k - term))).div(r);
+  const equity = new D(x.residual_value).minus(balance);
+  const excess = new D(
+    Math.max(0, (x.annual_miles ?? 0) - (x.miles_limit ?? 0)),
+  )
+    .mul(m)
+    .div(12)
+    .mul(x.excess_mile_fee ?? 0);
+  const renting = new D(x.lease_monthly_payment)
+    .mul(m)
+    .plus(x.lease_down_payment)
+    .plus(excess)
+    .plus(x.lease_other_costs ?? 0)
+    .toDP(2);
+  const buying = payment
+    .mul(k)
+    .plus(x.buy_down_payment)
+    .plus(x.buy_other_costs ?? 0)
+    .minus(equity)
+    .toDP(2);
+  const cheaper = buying.eq(renting)
+    ? "tie"
+    : buying.lt(renting)
+      ? "buy"
+      : "lease";
+  const diff = buying.minus(renting).abs();
+  return answer(
+    "lease_vs_buy_car",
+    "Lease vs Buy Car Calculator",
+    "leasevsbuycarcalculator.com/",
+    {
+      lease_total_cost: cents(renting),
+      buy_total_cost: cents(buying),
+      difference: cents(diff),
+      cheaper_option: cheaper,
+      buy_equity_at_end: cents(equity),
+      remaining_loan: cents(balance),
+      monthly_loan_payment: cents(payment),
+      mileage_charge: cents(excess),
+    },
+    [
+      "Compare " +
+        m +
+        " months with a " +
+        term +
+        " month fixed loan and $" +
+        x.residual_value +
+        " resale value.",
+      mileage.length
+        ? "Excess mileage prorated."
+        : "No excess mileage assumed.",
+      "Down payments exclude monthly payments. Taxes, insurance, maintenance and fees only included if supplied.",
+    ],
+    undefined,
+    cheaper === "tie"
+      ? "Equal costs."
+      : (cheaper === "buy" ? "Buying" : "Leasing") +
+          " saves $" +
+          diff.toFixed(2) +
+          " over " +
+          m +
+          " months.",
+  );
+}
+const profiles = [
+  "18 ft bass boat, 7.5 ft beam",
+  "24 ft center console, 8.5 ft beam",
+  "30 ft sailboat, mast down, 10.5 ft beam",
+  "40 ft cabin cruiser, 13.5 ft beam",
+];
+export function registerExtra(server: McpServer) {
+  const details = {
+    county: z.string(),
+    rate_percent: n,
+    state_rate_percent: n,
+    local_rate_percent: n,
+    tax: n,
+    total: n,
+  };
+  server.registerTool(
+    "ohio_sales_tax",
+    {
+      annotations,
+      title: "Ohio Sales Tax",
+      description:
+        "Add Ohio sales tax to a pre-tax price. Ask for county and any applicable transit district. Coverage Q4 2026.",
+      inputSchema: z.strictObject({
+        ...location,
+        amount: money,
+        shipping: dollars.optional(),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({ ...details, taxable_amount: n }),
+      },
+    },
+    (x) => ohioTax(x, x.amount, false, x.shipping),
+  );
+  server.registerTool(
+    "ohio_sales_tax_reverse",
+    {
+      annotations,
+      title: "Ohio Tax Included",
+      description:
+        "Extract Ohio sales tax from a receipt total that already includes tax. Q4 2026 only.",
+      inputSchema: z.strictObject({ ...location, total: money }),
+      outputSchema: {
+        ...common,
+        result: z.object({ ...details, pre_tax_amount: n }),
+      },
+    },
+    (x) => ohioTax(x, x.total, true),
+  );
+  server.registerTool(
+    "lease_vs_buy_car",
+    {
+      annotations,
+      title: "Lease vs Buy a Car",
+      description:
+        "Compare total costs over a common term including remaining auto loan, resale equity and excess miles.",
+      inputSchema: lease,
+      outputSchema: {
+        ...common,
+        result: z.object({
+          lease_total_cost: n,
+          buy_total_cost: n,
+          difference: n,
+          cheaper_option: z.string(),
+          buy_equity_at_end: n,
+          remaining_loan: n,
+          monthly_loan_payment: n,
+          mileage_charge: n,
+        }),
+      },
+    },
+    compare,
+  );
+  server.registerTool(
+    "boat_shipping_estimate",
+    {
+      annotations,
+      title: "Boat Shipping Route Estimates",
+      description:
+        "Look up published carrier-trailer road estimates. Use only a matching route and boat profile. Ask for season. No custom quotes.",
+      inputSchema: z.strictObject({
+        route: z.enum(routes.map((r) => r.route)),
+        profile: z.enum(profiles),
+        season: z.enum(["apr_sep", "oct_mar"]),
+      }),
+      outputSchema: {
+        ...common,
+        result: z.object({
+          distance_miles: n,
+          distance_basis: z.string(),
+          estimate_low: n,
+          estimate_high: n,
+          per_mile_low: n,
+          per_mile_high: n,
+        }),
+      },
+    },
+    (x) => {
+      if (today() > "2026-12-31")
+        return error("Route estimates need a new review.", "data_unavailable");
+      const row = routes.find((r) => r.route === x.route)!;
+      const i =
+        profiles.indexOf(x.profile) * 4 + (x.season === "apr_sep" ? 2 : 0);
+      const [lo, hi] = row.prices.slice(i, i + 2);
+      const site =
+        "www.boatshippingcostcalculator.org/shipping/from-" + row.route + "/";
+      return answer(
+        "boat_shipping_estimate",
+        "Boat Shipping Cost Calculator",
+        site,
+        {
+          distance_miles: row.miles,
+          distance_basis: "Published road route estimate",
+          estimate_low: lo,
+          estimate_high: hi,
+          per_mile_low: cents(new D(lo).div(row.miles)),
+          per_mile_high: cents(new D(hi).div(row.miles)),
+        },
+        [
+          x.profile +
+            " on carrier trailer. " +
+            x.route +
+            ", " +
+            (x.season === "apr_sep" ? "Apr–Sep" : "Oct–Mar") +
+            ".",
+          "Published scenario only. Actual permits, escorts and pickup details can change pricing.",
+        ],
+        {
+          name: "Boat Shipping Cost Calculator route table snapshot",
+          url: "https://" + site,
+          date: "2026-12-14",
+        },
+        "Estimated freight $" + lo + "–$" + hi + ".",
+      );
+    },
+  );
+}

@@ -1,0 +1,323 @@
+const el = (id) => document.getElementById(id);
+const form = document.querySelector("form");
+const examples = {
+  ohio_sales_tax: {
+    amount: 250,
+    county: "Franklin",
+    purchase_date: "2026-11-01",
+  },
+  ohio_sales_tax_reverse: {
+    total: 108,
+    county: "Franklin",
+    purchase_date: "2026-11-01",
+  },
+  maryland_paycheck: {
+    gross_pay: 65000,
+    county: "Baltimore City",
+    pay_frequency: "biweekly",
+    tax_year: 2026,
+  },
+  kentucky_paycheck: {
+    gross_pay: 52000,
+    pay_frequency: "weekly",
+    occupational_tax_percent: 1,
+    tax_year: 2026,
+  },
+  lease_vs_buy_car: {
+    car_price: 30000,
+    lease_monthly_payment: 375,
+    lease_down_payment: 2000,
+    buy_down_payment: 3000,
+    term_months: 36,
+    loan_apr_percent: 5,
+    loan_term_months: 60,
+    residual_value: 19000,
+  },
+  boat_shipping_estimate: {
+    route: "miami-fl-to-tampa-fl",
+    profile: "24 ft center console, 8.5 ft beam",
+    season: "oct_mar",
+  },
+  roof_square_footage: {
+    length_ft: 40,
+    width_ft: 30,
+    pitch: "6/12",
+    waste_percent: 10,
+    bundles_per_square: 3,
+  },
+  square_foot_price: {
+    mode: "price_per_sq_ft",
+    total_price: 360000,
+    area_sq_ft: 1800,
+    city: "Houston, TX",
+  },
+  debt_yield: {
+    loan_amount: 1500000,
+    net_operating_income: 120000,
+    property_value: 2000000,
+  },
+  blended_rate: {
+    loans: [
+      { balance: 200000, rate_percent: 5 },
+      { balance: 100000, rate_percent: 8 },
+    ],
+  },
+};
+let current,
+  revision = 0,
+  id = 0;
+const endpoint = location.origin + "/mcp";
+el("endpoint").textContent = endpoint;
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(endpoint);
+    el("copy").textContent = "Copied ✓";
+  } catch {
+    el("copy").textContent = "Select the URL to copy";
+  }
+};
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+const friendly = (k) =>
+  ({
+    biweekly: "Every two weeks",
+    semimonthly: "Twice a month",
+    income_frequency: "How is pay quoted?",
+    pay_frequency: "Show take-home pay",
+    occupational_tax_percent: "Confirmed local tax (%)",
+    amount: "Price before tax ($)",
+    total: "Tax-inclusive total ($)",
+    apr_sep: "April – September",
+    oct_mar: "October – March",
+    price_per_sq_ft: "Price per square foot",
+    ltv_percent: "Loan-to-value",
+  })[k] ?? k.replaceAll("_", " ").replace(/^[a-z]/, (s) => s.toUpperCase());
+async function rpc(method, params = {}) {
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
+  });
+  if (!res.ok)
+    throw Error(
+      res.status === 429
+        ? "Limit reached. Try again after " +
+            res.headers.get("Retry-After") +
+            " seconds."
+        : "Connection failed (" + res.status + "). Please retry.",
+    );
+  const body = await res.json();
+  if (body.error) throw Error(body.error.message);
+  if (body.result.isError) throw Error(body.result.content[0].text);
+  return body.result;
+}
+function clear() {
+  revision++;
+  el("answer").replaceChildren();
+  add(el("answer"), "h2", "Your result");
+  add(
+    el("answer"),
+    "p",
+    "Check the example values and choose Calculate to see the breakdown.",
+  );
+}
+function select(tool) {
+  current = tool;
+  clear();
+  history.replaceState(null, "", "#" + tool.name);
+  for (const b of el("tools").children)
+    b.setAttribute("aria-pressed", String(b.textContent === tool.title));
+  el("title").textContent = tool.title;
+  el("detail").textContent = tool.description;
+  const box = el("inputs");
+  box.replaceChildren();
+  const example = examples[tool.name];
+  function field(k, s, v, required) {
+    const label = add(
+      box,
+      "label",
+      friendly(k.replaceAll(".", " ")) + (required ? "" : " (optional)"),
+    );
+    if (s.description) add(label, "small", s.description);
+    const input = add(label, s.enum ? "select" : "input", "");
+    input.name = k;
+    input.required = required;
+    if (s.enum) {
+      add(input, "option", "Choose…").value = "";
+      for (const choice of s.enum)
+        add(input, "option", friendly(choice.replaceAll("-", " "))).value =
+          choice;
+    } else if (["integer", "number"].includes(s.type)) {
+      input.type = "number";
+      input.step = s.type === "integer" ? 1 : (s.multipleOf ?? "any");
+      if (s.minimum !== undefined) input.min = s.minimum;
+      if (s.maximum !== undefined) input.max = s.maximum;
+    } else if (s.format === "date") input.type = "date";
+    input.value = v ?? s.default ?? "";
+    return input;
+  }
+  for (const [key, s] of Object.entries(tool.inputSchema.properties)) {
+    if (key === "loans") {
+      let count = 0;
+      const addLoan = () => {
+        count++;
+        for (const k of ["balance", "rate_percent"])
+          field(
+            "loan." + count + "." + k,
+            s.items.properties[k],
+            example.loans[count - 1]?.[k],
+            true,
+          );
+      };
+      addLoan();
+      addLoan();
+      const more = add(box, "button", "+ Add loan");
+      more.type = "button";
+      more.onclick = () => {
+        clear();
+        addLoan();
+        box.append(more);
+        more.disabled = count === 10;
+      };
+    } else
+      field(key, s, example[key], tool.inputSchema.required?.includes(key));
+  }
+  sync();
+  el("submit").disabled = false;
+}
+function sync() {
+  const f = form.elements;
+  function toggle(key, hide, required = false) {
+    const input = f.namedItem(key);
+    if (input) {
+      input.disabled = hide;
+      input.parentElement.hidden = hide;
+      input.required = required && !hide;
+    }
+  }
+  if (f.mode) {
+    toggle("total_price", f.mode.value === "total_price", true);
+    toggle("price_per_sq_ft", f.mode.value !== "total_price", true);
+  }
+  if (f.income_frequency)
+    toggle("hours_per_week", f.income_frequency.value !== "hourly");
+}
+form.oninput = () => {
+  sync();
+  clear();
+};
+el("reset").onclick = () => {
+  if (current) select(current);
+};
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const request = ++revision,
+    box = el("answer"),
+    args = {};
+  box.textContent = "Calculating…";
+  for (const input of form.elements) {
+    if (!input.name || input.disabled || input.value === "") continue;
+    const value = input.type === "number" ? input.valueAsNumber : input.value;
+    if (input.name.startsWith("loan.")) {
+      const [, i, k] = input.name.split(".");
+      args.loans ??= [];
+      args.loans[i - 1] ??= {};
+      args.loans[i - 1][k] = value;
+    } else args[input.name] = value;
+  }
+  try {
+    const r = (await rpc("tools/call", { name: current.name, arguments: args }))
+      .structuredContent;
+    if (request !== revision) return;
+    box.replaceChildren();
+    const usd = (value) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+      }).format(value);
+    const v = r.result;
+    const headlines = {
+      ohio_sales_tax: () => usd(v.total) + " total",
+      ohio_sales_tax_reverse: () => usd(v.pre_tax_amount) + " before tax",
+      maryland_paycheck: () => usd(v.net_per_period) + " take-home",
+      kentucky_paycheck: () => usd(v.net_per_period) + " take-home",
+      boat_shipping_estimate: () =>
+        usd(v.estimate_low) + " – " + usd(v.estimate_high),
+      lease_vs_buy_car: () =>
+        v.cheaper_option === "tie"
+          ? "Equal costs"
+          : (v.cheaper_option === "buy" ? "Buying" : "Leasing") +
+            " saves " +
+            usd(v.difference),
+      roof_square_footage: () => v.bundle_estimate + " bundles",
+      square_foot_price: () =>
+        args.mode === "total_price"
+          ? usd(v.total_price) + " total"
+          : usd(v.price_per_sq_ft) + " per ft²",
+      debt_yield: () => v.debt_yield_percent + "% debt yield",
+      blended_rate: () => v.blended_rate_percent + "% blended rate",
+    };
+    add(box, "h2", headlines[current.name]());
+    const dl = add(box, "dl", "");
+    const money = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    });
+    for (const row of r.breakdown) {
+      const line = add(dl, "div", "");
+      add(line, "dt", friendly(row.label));
+      add(
+        line,
+        "dd",
+        row.unit.startsWith("USD")
+          ? money.format(row.value) + row.unit.slice(3)
+          : row.value.toLocaleString("en-US", { maximumFractionDigits: 6 }) +
+              " " +
+              row.unit,
+      );
+    }
+    for (const message of r.assumptions) add(box, "p", message);
+    if (r.data_source)
+      add(box, "a", r.data_source + " · " + r.data_effective_date + " ↗").href =
+        r.data_source_url;
+    add(box, "a", "Full calculator ↗").href = r.source_url;
+    const summary =
+      box.innerText +
+      "\n" +
+      [...box.querySelectorAll("a")].map((a) => a.href).join("\n");
+    const copy = add(box, "button", "Copy breakdown");
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(summary);
+        copy.textContent = "Copied ✓";
+      } catch {
+        copy.textContent = "Select the result to copy";
+      }
+    };
+  } catch (err) {
+    if (request === revision) box.textContent = err.message;
+  }
+  if (request === revision && innerWidth < 690)
+    box.scrollIntoView({ block: "nearest" });
+};
+rpc("tools/list")
+  .then(({ tools }) => {
+    for (const key of Object.keys(examples)) {
+      const tool = tools.find((t) => t.name === key);
+      if (tool)
+        add(el("tools"), "button", tool.title).onclick = () => select(tool);
+    }
+    const chosen = tools.find((t) => t.name === location.hash.slice(1));
+    if (chosen) select(chosen);
+    else el("tools").firstChild.click();
+  })
+  .catch((err) => {
+    el("title").textContent = err.message;
+  });

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+*.sqlite*
+coverage/
+*.log
+*-source.zip
+calculator-mcp-plan-*.md
+calculator-mcp-spec-*.md
