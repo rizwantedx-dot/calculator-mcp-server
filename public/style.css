@@ -1280,3 +1280,19 @@ article .label {
     font-size: 13px;
   }
 }
+
+.reading-links {
+  align-items: center;
+}
+.glama {
+  display: inline-block;
+  background: #302457;
+  color: white;
+  padding: 7px 13px;
+  border-radius: 24px;
+  font-weight: 600;
+}
+.glama:hover {
+  color: white;
+  background: #5338af;
+}

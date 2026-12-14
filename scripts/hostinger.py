@@ -19,7 +19,7 @@ with ZipFile("Calculator-MCP-Hostinger.zip", "w", ZIP_DEFLATED) as archive:
         archive.writestr("public/revision.json", json.dumps({"revision": revision}))
     for name, config in [("package.json", package), ("package-lock.json", lock)]:
         archive.writestr(name, json.dumps(config, indent=2))
-    for filename in ["server.js", "HOSTINGER.md", "DATA.md"]:
+    for filename in ["server.json","LICENSE","server.js", "HOSTINGER.md", "DATA.md"]:
         archive.write(filename)
     for folder in ["dist", "public"]:
         for path in sorted(Path(folder).rglob("*")):

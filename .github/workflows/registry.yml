@@ -2,11 +2,12 @@ name: Publish MCP
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: [server.json]
+    tags: ['registry-test-*']
+  release:
+    types: [published]
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,4 +29,10 @@ jobs:
           cosign verify-blob --bundle "$file.sigstore.json" --certificate-identity "$origin/.github/workflows/release.yml@refs/tags/$tag" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
           tar xzf "$file" mcp-publisher
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          ./mcp-publisher validate
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            test "$GITHUB_REF_NAME" = "v$(jq -r .version server.json)"
+            test "$(jq -r .version server.json)" = "$(jq -r .version package.json)"
+            curl -fsS https://calculatormcp.store/health | jq -e --arg v "$(jq -r .version server.json)" '.status == "ok" and .version == $v'
+            ./mcp-publisher publish
+          fi

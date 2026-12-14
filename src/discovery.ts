@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import type { Express } from "express";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -41,6 +43,33 @@ async function describe(origin: string) {
   }
 }
 export function discovery(app: Express, origin: string) {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../server.json", import.meta.url), "utf8"),
+  );
+  app.get("/server.json", (_, res) => res.json(manifest));
+  app.get("/.well-known/mcp/server-card.json", (_, res) =>
+    res.json({
+      version: "1.0",
+      protocolVersion: LATEST_PROTOCOL_VERSION,
+      serverInfo: {
+        name: "calculator-mcp",
+        title: manifest.title,
+        version,
+        websiteUrl: origin,
+      },
+      description: manifest.description,
+      iconUrl: origin + "/icon.svg",
+      documentationUrl: origin + "/agents/",
+      transport: { type: "streamable-http", endpoint: origin + "/mcp" },
+      capabilities: {
+        tools: { listChanged: true },
+        resources: { listChanged: true },
+        prompts: { listChanged: true },
+      },
+      authentication: { required: false },
+      registryName: manifest.name,
+    }),
+  );
   let catalog: ReturnType<typeof describe> | undefined;
   app.get("/agents.json", async (_, res) => {
     try {
@@ -62,6 +91,13 @@ export function discovery(app: Express, origin: string) {
             origin +
             "/mcp. Initialize before calling tools. Never send personal identifiers.",
           "",
+          "## Connect",
+          "1. Add a remote MCP server named Calculator MCP with no authentication.",
+          "2. Set the URL to " + origin + "/mcp and initialize the session.",
+          "3. Run tools/list, then tools/call with debt_yield, net_operating_income 120000 and loan_amount 1500000. Expect 8%.",
+          "- [Client setup](" + origin + "/#connect)",
+          "- [Registry manifest](" + origin + "/server.json)",
+          "- [Server card](" + origin + "/.well-known/mcp/server-card.json)",
           "## Start here",
           "- [Agent quick start](" + origin + "/agents/)",
           "- [Tool schemas and example JSON-RPC calls](" +

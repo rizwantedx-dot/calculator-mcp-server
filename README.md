@@ -1,5 +1,8 @@
 # Calculator MCP
 
+[![Glama connector](https://img.shields.io/badge/Glama-Calculator_MCP-5641ba)](https://glama.ai/mcp/connectors/io.github.rizwantedx-dot/calculator-mcp-server)
+[![MIT License](https://img.shields.io/badge/code-MIT-196b56)](LICENSE)
+
 [![Build and tests](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml)
 [![Data refresh](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-355a47)
@@ -193,3 +196,7 @@ With the server running, use `npm run smoke -- http://127.0.0.1:8788` to test di
 
 
 [Configuration and deployment checklist](docs/OPERATIONS.md) · [Hostinger deployment](HOSTINGER.md) · [Data refresh](DATA.md)
+
+## License
+
+The project code is available under the [MIT license](LICENSE). Third-party data, trademarks and linked content remain subject to their respective terms.
