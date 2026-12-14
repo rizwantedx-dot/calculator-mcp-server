@@ -1,5 +1,5 @@
 name: Check
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -15,3 +15,15 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+      - name: Package tested main revision
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          DEPLOY_REVISION: ${{ github.sha }}
+        run: python3 scripts/hostinger.py
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: calculator-mcp-${{ github.sha }}
+          path: Calculator-MCP-Hostinger.zip
+          if-no-files-found: error
+          retention-days: 30

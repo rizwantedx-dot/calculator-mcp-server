@@ -1,5 +1,7 @@
 """Build the optional upload archive after npm run build."""
 import json
+import os
+import re
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -10,6 +12,11 @@ lock = json.loads(Path("package-lock.json").read_text(encoding="utf-8"))
 lock["packages"] = {key: entry for key, entry in lock["packages"].items() if not entry.get("dev")}
 lock["packages"][""].pop("devDependencies")
 with ZipFile("Calculator-MCP-Hostinger.zip", "w", ZIP_DEFLATED) as archive:
+    revision = os.environ.get("DEPLOY_REVISION")
+    if revision:
+        if not re.fullmatch(r"[a-f0-9]{40}", revision):
+            raise ValueError("Expected a full Git revision")
+        archive.writestr("public/revision.json", json.dumps({"revision": revision}))
     for name, config in [("package.json", package), ("package-lock.json", lock)]:
         archive.writestr(name, json.dumps(config, indent=2))
     for filename in ["server.js", "HOSTINGER.md", "DATA.md"]:

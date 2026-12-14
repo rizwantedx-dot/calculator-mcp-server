@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: calculator-data-refresh
   cancel-in-progress: false
@@ -46,3 +47,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh auth setup-git --hostname github.com
           git push origin HEAD:main
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # GITHUB_TOKEN pushes do not generate a second push workflow.
+          gh workflow run check.yml --ref main

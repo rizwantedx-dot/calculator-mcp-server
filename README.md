@@ -9,7 +9,17 @@ Connect ten calculators to an AI assistant with one Model Context Protocol serve
 
 [Quick start](#quick-start) · [Client setup](#client-setup) · [Tool directory](#tool-directory) · [Coverage and limits](COVERAGE.md) · [Data updates](DATA.md) · [Self-hosting](HOSTINGER.md)
 
-> **Availability** — Local stdio and HTTP are available now. The planned hosted endpoint at `https://calculatormcp.store/mcp` is pending deployment. Hosted assistants need a reachable HTTPS server.
+## Connect to the hosted server
+
+Add a custom MCP server named **Calculator MCP**. Choose Streamable HTTP and paste this URL.
+
+```text
+https://calculatormcp.store/mcp
+```
+
+[Setup instructions](https://calculatormcp.store/#connect) · [Browse calculators](https://calculatormcp.store/#library) · [Server health](https://calculatormcp.store/health)
+
+The hosted service receives calculation inputs. To keep computation on your device, use the local setup below.
 
 ## Quick start
 
@@ -44,7 +54,7 @@ Use the printed configuration or follow the matching row below. Keep the checkou
 | [Claude Code](https://code.claude.com/docs/en/mcp) | Run `claude mcp add calculator-mcp -- node "/absolute/path/to/dist/stdio.js"`. Check `/mcp`. |
 | [Google Antigravity](https://antigravity.google/docs/cli/mcp/) | Merge the printed mcpServers entry into the workspace's `.agents/mcp_config.json` and reload MCP. |
 | VS Code, Cursor, Claude Desktop | Merge the matching printed entry into the client's MCP configuration. Review the executable path before approving. |
-| [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) or [Claude on the web](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities) | Requires reachable HTTPS and access to custom connectors. After deployment, paste the public endpoint in the custom server dialog. |
+| [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) or [Claude on the web](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities) | Requires reachable HTTPS and access to custom connectors. Paste the public endpoint in the custom server dialog. |
 
 Verify with “Use Calculator MCP for $120,000 annual NOI on a $1.5 million loan.” Expect 8% debt yield. If tools are missing, refresh the client's server list and check its permissions.
 
@@ -100,7 +110,7 @@ With the server running, use `npm run smoke -- http://127.0.0.1:8788` to test di
 
 No accounts, payments or leads. The application keeps aggregate daily counts and transient per-IP rate counters. The backend does not save calculation payloads. Clients, hosting providers and external sites can have separate retention policies.
 
-## Before public deployment
+## Self-hosting checklist
 
 - Verify licensing, data rights and actual hosted capacity. Confirm DNS and HTTPS for calculatormcp.store.
 - Test staging over HTTPS. Configure exact web origins, proxy trust and edge protection after verifying the real network path. Current Express settings use the direct peer address. Bypass cache and browser challenges on /mcp.

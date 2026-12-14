@@ -37,6 +37,14 @@ export function createApp(
   );
   app.use((req, res, next) => {
     if (
+      production &&
+      req.hostname.toLowerCase() === "www.calculatormcp.store" &&
+      publicOrigin() === "https://calculatormcp.store"
+    ) {
+      res.redirect(308, publicOrigin() + req.originalUrl);
+      return;
+    }
+    if (
       host === "127.0.0.1" &&
       !["127.0.0.1", "localhost"].includes(req.hostname)
     ) {
