@@ -2,7 +2,18 @@
 
 Use a Node.js Web App, not static hosting. [Hostinger deployment instructions](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/).
 
-## hPanel settings
+## Current deployment
+
+Production runs Express on Node.js 24 at [Calculator MCP](https://calculatormcp.store). The [Check workflow](.github/workflows/check.yml) packages a tested main commit after the dependency audit. Pull requests never publish a release archive. The data refresh job explicitly dispatches Check after pushing updated tables.
+
+A Windows Task Scheduler task named **Calculator MCP - Publish main** checks GitHub every five minutes during the signed-in session. The local publisher uses Git Credential Manager for GitHub and the authenticated Hostinger CLI for hosting. Neither hosting credentials nor local login files are copied into the repository. The PC needs to be awake and online for new deployments. The hosted server continues serving the last successful build while the PC is offline.
+
+- The installed copy of [publish-main.ps1](scripts/publish-main.ps1) runs from `%LOCALAPPDATA%\CalculatorMCP\Deploy` alongside the verified Hostinger CLI. Review changes before updating this local copy. The task never runs a downloaded script on the PC.
+- It checks the main SHA, successful workflow, artifact digest and embedded revision. It then deploys the precompiled archive to the fixed domain and checks [revision](https://calculatormcp.store/revision.json) and [health](https://calculatormcp.store/health). The local deployment.log records attempts. An unchanged deployed SHA skips the upload.
+- If a build fails, inspect the Actions run and Hostinger build logs before retrying. If the package expired, run Check manually on main. For an expired login, sign in again through the corresponding local client. Avoid changing GitHub App permissions.
+- To pause uploads, disable the scheduled task. To roll back, revert the faulty change on main and wait for Check to pass. After a manual deployment, clear the local deployed.txt marker only when ready to resume publishing from main.
+
+## Alternative hPanel settings
 
 Create a Web App under Websites. Test first on a temporary HTTPS domain. Choose one deployment method.
 
@@ -41,4 +52,4 @@ By default Express uses the direct peer IP. Confirm with Hostinger which reverse
 1. Check the staging origin with `npm run smoke -- https://YOUR-STAGING-HOST` from the source checkout. The test consumes one synthetic calculation. Check all examples, origin rejection and data coverage before announcing availability.
 2. After registration, connect calculatormcp.store in hPanel. Use the DNS values shown for this app. Enable TLS and force HTTPS. If using Cloudflare, use strict TLS, bypass cache on /mcp and /health and avoid interactive challenges on /mcp. Redirect www to the canonical origin.
 3. Set PUBLIC_ORIGIN to the final origin and redeploy. Run `npm run smoke -- https://calculatormcp.store`. Verify the setup links, review privacy and terms, and test real AI clients before directory submission.
-4. Monitor /health and quota warnings. For scheduled data releases use a Git-connected deployment and verify that a bot push triggers a rebuild. Check /coverage.json against src/data/freshness.json after deployment. ZIP uploads are fixed snapshots. Rebuild and upload them manually after updates. Review new payroll years separately. For rollback, redeploy a previously tested revision or archive while retaining the quota file. Check health and run smoke tests again.
+4. Monitor /health and quota warnings. For scheduled releases verify the refresh workflow dispatches Check and the installed publisher picks up the new revision. Check /coverage.json against src/data/freshness.json after deployment. ZIP uploads are fixed snapshots. Rebuild and upload them manually after updates. Review new payroll years separately. For rollback, redeploy a previously tested revision or archive while retaining the quota file. Check health and run smoke tests again.
