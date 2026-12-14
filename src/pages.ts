@@ -25,18 +25,72 @@ export function pages(app: Express) {
         '<a href="' + toolPath(key) + '">' + escape(label) + "</a>",
     )
     .join("");
-  const meta = (path: string, title: string, desc: string) =>
-    '<link rel="canonical" href="' +
-    origin +
-    path +
-    '"><meta property="og:title" content="' +
-    escape(title) +
-    '"><meta property="og:url" content="' +
-    origin +
-    path +
-    '"><meta property="og:description" content="' +
-    escape(desc) +
-    '">';
+  const repo = "https://github.com/rizwantedx-dot/calculator-mcp-server";
+  const navigation = `<header class="mast"><a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Calculator MCP</a><nav aria-label="Main"><a href="/#connect">Connect</a><a href="/#library">Calculators</a><a href="/#methods">Methods</a><a class="repo" href="${repo}" target="_blank" rel="noopener">GitHub ↗</a></nav></header>`;
+  const meta = (path: string, title: string, desc: string) => {
+    const url = origin + path,
+      root = origin + "/",
+      key = Object.keys(guides).find((k) => toolPath(k) === path);
+    const graph: object[] = [
+      { "@type": "WebSite", "@id": root + "#site", name: brand, url: root },
+      {
+        "@type": path === "/" ? "CollectionPage" : "WebPage",
+        "@id": url + "#page",
+        name: title,
+        url,
+        description: desc,
+        inLanguage: "en",
+        isPartOf: { "@id": root + "#site" },
+        ...(key
+          ? {
+              breadcrumb: { "@id": url + "#trail" },
+              citation: guides[key].slice(4),
+              about: guides[key][0],
+            }
+          : {}),
+      },
+    ];
+    if (path === "/") {
+      graph.push(
+        {
+          "@type": "SoftwareApplication",
+          "@id": root + "#server",
+          name: brand,
+          url: root,
+          applicationCategory: "UtilitiesApplication",
+          operatingSystem: "Cross-platform",
+          softwareVersion: version,
+          description: desc,
+          sameAs: repo,
+          featureList: Object.values(guides).map((g) => g[0]),
+        },
+        {
+          "@type": "ItemList",
+          name: "Calculator MCP tools",
+          itemListElement: Object.keys(guides).map((k, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: guides[k][0],
+            url: origin + toolPath(k),
+          })),
+        },
+      );
+    }
+    if (key)
+      graph.push({
+        "@type": "BreadcrumbList",
+        "@id": url + "#trail",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: brand, item: root },
+          { "@type": "ListItem", position: 2, name: guides[key][0], item: url },
+        ],
+      });
+    const json = JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": graph,
+    }).replaceAll("<", "\\u003c");
+    return `<link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Calculator MCP"><meta property="og:title" content="${escape(title)}"><meta property="og:url" content="${url}"><meta property="og:description" content="${escape(desc)}"><meta property="og:image" content="${origin}/share.png"><meta property="og:image:alt" content="Calculator MCP — ten calculators for AI assistants"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${json}</script>`;
+  };
   const tools: Record<string, [string, string, string]> = {
     ohio_sales_tax: [
       "Tax",
@@ -126,6 +180,8 @@ export function pages(app: Express) {
     .join("");
   const render = (playground: string) =>
     index
+      .replace("<!--navigation-->", navigation)
+      .replace("<!--endpoint-->", origin + "/mcp")
       .replace("<!--cards-->", cards)
       .replace("<!--playground-->", playground)
       .replace(
@@ -151,8 +207,8 @@ export function pages(app: Express) {
         "<!--metadata-->",
         meta(
           "/",
-          brand,
-          "Ten calculators for MCP clients and the web. Try an example, check the sources or connect a client.",
+          "Calculator MCP Server | 10 Calculators for AI Assistants",
+          "Connect Calculator MCP to ChatGPT, Claude, Codex and other AI assistants. Get ten tools for US taxes, payroll, loans, property and shipping. No API key required.",
         ),
       );
   const home = render("");
@@ -166,12 +222,17 @@ export function pages(app: Express) {
     );
     app.get("/playground", (_, res) => res.type("html").send(render(sandbox)));
   }
-  app.get(["/", "/index.html"], (_, res) => res.type("html").send(home));
+  app.get("/index.html", (_, res) => res.redirect(301, "/"));
+  app.get("/", (_, res) => res.type("html").send(home));
   const paths = ["/"];
   function page(path: string, title: string, desc: string, body: string) {
     paths.push(path);
-    const full = title + " | " + brand;
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(full)}</title><meta name="description" content="${escape(desc)}">${meta(path, full, desc)}<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"></head><body><header><a href="/"><strong><span>∑</span> Calculator MCP</strong></a><a href="/#connect">Connect to AI ↗</a></header><main class="guide"><h1>${escape(title)}</h1><p>${escape(desc)}</p>${body}<footer><a href="/#methods">All methods</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></main></body></html>`;
+    const full =
+      title +
+      (path.startsWith("/tools/") ? " calculator and formula" : "") +
+      " | " +
+      brand;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(full)}</title><meta name="description" content="${escape(desc)}">${meta(path, full, desc)}<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"></head><body>${navigation}<main class="guide"><div class="crumb"><a href="/">Calculator MCP</a> / ${escape(title)}</div><h1>${escape(title)}</h1><p>${escape(desc)}</p>${body}<footer><a href="/#methods">All methods</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></main></body></html>`;
     app.get(path, (_, res) => res.type("html").send(html));
   }
   for (const [key, [title, method, example, limits, ...urls]] of Object.entries(
@@ -181,7 +242,17 @@ export function pages(app: Express) {
       toolPath(key),
       title,
       method,
-      `<section><h2>Worked example</h2><p>${escape(example)}</p><a href="${link(key)}">Open full calculator ↗</a> · <a href="/#${key}">Find in directory</a></section><h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><p>Calculator MCP · Method v${version} · Reviewed December 14, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>`,
+      `<section><h2>Worked example</h2><p>${escape(example)}</p><a href="${link(key)}">Open full calculator ↗</a> · <a href="/#${key}">Find in directory</a></section><h2>Try this in your AI assistant</h2><blockquote>${escape(questions[key])}</blockquote><a href="/#connect">Connect Calculator MCP →</a><h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><h2>Related calculators</h2><ul>${Object.keys(
+        tools,
+      )
+        .filter((k) => k !== key && tools[k][0] === tools[key][0])
+        .map(
+          (k) =>
+            `<li><a href="${toolPath(k)}">${escape(guides[k][0])}</a></li>`,
+        )
+        .join(
+          "",
+        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December 14, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>`,
     );
   }
   page(

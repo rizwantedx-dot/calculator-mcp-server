@@ -5,52 +5,148 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <!--metadata-->
     <link rel="icon" href="/icon.svg" />
-    <title>Calculator MCP | Tax, Paycheck, Loan and Property Tools</title>
+    <title>Calculator MCP Server | 10 Calculators for AI Assistants</title>
     <meta
       name="description"
-      content="Connect ten calculators to an MCP client or try an example for Ohio sales tax, take-home pay, car financing, boat shipping, real estate and roofing."
+      content="Connect Calculator MCP to ChatGPT, Claude, Codex and other AI assistants. Get ten tools for US taxes, payroll, loans, property and shipping. No API key required."
     />
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
     <script src="/flow.js" defer></script>
-    <div class="intro">
-      <canvas aria-hidden="true"></canvas>
-      <div class="welcome">
-        <h1>Calculator MCP</h1>
-        <p>Ten calculators for your AI assistant</p>
-        <div class="address">
-          <code id="address"></code
-          ><button
-            id="quickcopy"
-            aria-label="Copy server URL"
-            title="Copy server URL"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              fill="none"
-              stroke-width="1.6"
-            >
-              <rect x="8" y="8" width="13" height="13" rx="3" />
-              <path
-                d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"
-              />
-            </svg></button
-          ><output id="notice"></output>
+    <a class="skip" href="#connect">Skip to setup</a>
+    <div class="sky">
+      <!--navigation-->
+      <div class="intro">
+        <div class="welcome">
+          <canvas aria-hidden="true"></canvas>
+          <h1>Calculator <span>MCP</span></h1>
+          <p>
+            Give your AI assistant ten calculators for taxes, paychecks, loans,
+            property and transport.
+          </p>
+          <a class="explore" href="#library">Explore all 10 tools ↓</a>
         </div>
-      </div>
-      <div class="links">
-        <a href="#connect">Connect your AI</a
-        ><a href="#library">Browse calculators ↓</a
-        ><a
-          class="git"
-          href="https://github.com/rizwantedx-dot/calculator-mcp-server"
-          >GitHub ↗</a
-        >
+        <section id="connect">
+          <div class="setup-head">
+            <h2>Connect your assistant</h2>
+            <span>No API key</span>
+          </div>
+          <div
+            id="clients"
+            class="choices"
+            role="group"
+            aria-label="Choose your client"
+          ></div>
+          <div id="url-box">
+            <code id="endpoint" tabindex="0"><!--endpoint--></code
+            ><button id="copy">Copy URL</button>
+          </div>
+          <p id="connection-note"></p>
+          <details>
+            <summary>ChatGPT</summary>
+            <ol>
+              <li>
+                In ChatGPT, open <b>Settings → Apps → Create</b>. If Create is
+                missing, check developer mode or ask your workspace admin.
+              </li>
+              <li>
+                Name it <b>Calculator MCP</b>, paste the URL and choose
+                <b>No authentication</b>.
+              </li>
+              <li>
+                Review the tools, create the app and select it in a new chat.
+              </li>
+            </ol>
+            <a
+              href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
+              >ChatGPT instructions ↗</a
+            >
+          </details>
+          <details>
+            <summary>Claude</summary>
+            <ol>
+              <li>
+                Open <b>Connectors → Add → Add custom connector</b> in Claude.
+              </li>
+              <li>
+                Enter <b>Calculator MCP</b> and paste the server URL. The server
+                needs no sign-in.
+              </li>
+              <li>
+                Review permissions, connect and enable it in a chat. Managed
+                accounts may need admin approval.
+              </li>
+            </ol>
+            <a
+              href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities"
+              >Claude instructions ↗</a
+            >
+          </details>
+          <details>
+            <summary>Codex</summary>
+            <p>
+              Run this in a terminal. Then use <code>codex mcp list</code> to
+              check the connection and open a new session.
+            </p>
+            <pre id="codexconfig"></pre>
+            <button id="copycodex">Copy Codex command</button>
+            <p>
+              <a href="https://developers.openai.com/codex/mcp/"
+                >Codex MCP guide ↗</a
+              >
+            </p>
+          </details>
+          <details>
+            <summary>Claude Code</summary>
+            <p>
+              Run the command in your project. Type <code>/mcp</code> in Claude
+              Code to check the server.
+            </p>
+            <pre id="claudeconfig"></pre>
+            <button id="copyclaude">Copy Claude Code command</button>
+          </details>
+          <details>
+            <summary>Antigravity</summary>
+            <p>
+              Open the MCP manager, edit the raw configuration and merge this
+              entry into <code>mcp_config.json</code>. Reload the servers. For a
+              single workspace use <code>.agents/mcp_config.json</code>.
+            </p>
+            <pre id="agyconfig"></pre>
+            <button id="copyagy">Copy Antigravity config</button>
+            <p>
+              <a href="https://antigravity.google/docs/cli/mcp/"
+                >Antigravity MCP guide ↗</a
+              >
+            </p>
+          </details>
+          <details>
+            <summary>VS Code</summary>
+            <p>
+              <a id="vscode">Add to VS Code ↗</a> or merge the following into
+              <code>.vscode/mcp.json</code>.
+            </p>
+            <pre id="vsconfig"></pre>
+            <button id="copyvs">Copy VS Code config</button>
+          </details>
+          <details>
+            <summary>Cursor</summary>
+            <a class="install" id="install-cursor">Add to Cursor ↗</a>
+            <p>
+              For manual setup, merge this entry into
+              <code>.cursor/mcp.json</code>.
+            </p>
+            <pre id="cursorconfig"></pre>
+            <button id="copycursor">Copy Cursor config</button>
+          </details>
+          <div class="testbar">
+            <button id="check-connection">Test server</button
+            ><button id="try-prompt">Copy test prompt</button>
+          </div>
+          <output id="check-result" aria-live="polite"></output>
+        </section>
       </div>
     </div>
     <main>
@@ -88,103 +184,6 @@
         <button id="copy-sample">Copy prompt</button>
         <a href="#connect" id="setup-link">Set up your AI</a>
       </dialog>
-      <section id="connect">
-        <h2>Connect your AI assistant</h2>
-        <p>
-          Choose your app to get its setup instructions. No API key required.
-        </p>
-        <div
-          id="clients"
-          class="choices"
-          role="group"
-          aria-label="Choose your client"
-        ></div>
-        <div class="actions">
-          <code id="endpoint"></code><button id="copy">Copy server URL</button>
-          <button id="check-connection">Test this server</button
-          ><output id="check-result" aria-live="polite"></output>
-        </div>
-
-        <p id="connection-note"></p>
-        <details>
-          <summary>ChatGPT</summary>
-          <p>
-            In ChatGPT, choose Add custom MCP server if your workspace supports
-            it. Name it Calculator MCP and paste the public HTTPS endpoint.
-            Review the tools before connecting.
-          </p>
-          <a
-            href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
-            >ChatGPT instructions ↗</a
-          >
-        </details>
-        <details>
-          <summary>Claude</summary>
-          <p>
-            Open Connectors, add a custom connector and paste the public HTTPS
-            server URL. Review the tools before connecting.
-          </p>
-          <a
-            href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities"
-            >Claude instructions ↗</a
-          >
-        </details>
-        <details>
-          <summary>Codex</summary>
-          <p>
-            Run this in a terminal. Then use <code>codex mcp list</code> to
-            check the connection and open a new session.
-          </p>
-          <pre id="codexconfig"></pre>
-          <button id="copycodex">Copy Codex command</button>
-          <p>
-            <a href="https://developers.openai.com/codex/mcp/"
-              >Codex MCP guide ↗</a
-            >
-          </p>
-        </details>
-        <details>
-          <summary>Claude Code</summary>
-          <p>
-            Run the command in your project. Type <code>/mcp</code> in Claude
-            Code to check the server.
-          </p>
-          <pre id="claudeconfig"></pre>
-          <button id="copyclaude">Copy Claude Code command</button>
-        </details>
-        <details>
-          <summary>Google Antigravity</summary>
-          <p>
-            Open the MCP manager, edit the raw configuration and merge this
-            entry into <code>mcp_config.json</code>. Reload the servers. For a
-            single workspace use <code>.agents/mcp_config.json</code>.
-          </p>
-          <pre id="agyconfig"></pre>
-          <button id="copyagy">Copy Antigravity config</button>
-          <p>
-            <a href="https://antigravity.google/docs/cli/mcp/"
-              >Antigravity MCP guide ↗</a
-            >
-          </p>
-        </details>
-        <details>
-          <summary>VS Code</summary>
-          <p>
-            <a id="vscode">Add to VS Code ↗</a> or merge the following into
-            <code>.vscode/mcp.json</code>.
-          </p>
-          <pre id="vsconfig"></pre>
-          <button id="copyvs">Copy VS Code config</button>
-        </details>
-        <details>
-          <summary>Cursor</summary>
-          <p>
-            For Cursor, merge this entry into <code>.cursor/mcp.json</code>.
-          </p>
-          <pre id="cursorconfig"></pre>
-          <button id="copycursor">Copy Cursor config</button>
-        </details>
-      </section>
       <!--playground-->
       <section id="methods">
         <h2>Methods and sources</h2>
@@ -193,6 +192,38 @@
           method without sharing your numbers.
         </p>
         <div class="methods"><!--methods--></div>
+      </section>
+      <section id="help">
+        <h2>Using Calculator MCP</h2>
+        <details>
+          <summary>What is a calculator MCP server?</summary>
+          <p>
+            It connects your AI assistant to calculation tools through the Model
+            Context Protocol. Ask a question in chat and the assistant can call
+            a tool that returns numbers, assumptions and a source link.
+          </p>
+        </details>
+        <details>
+          <summary>How do I know my assistant is connected?</summary>
+          <p>
+            Select Calculator MCP in a new chat and ask for debt yield on
+            $120,000 in annual net operating income and a $1.5 million loan.
+            Look for the tool call and an 8% result. The server test checks the
+            endpoint only.
+          </p>
+        </details>
+        <details>
+          <summary>Where do my numbers go?</summary>
+          <p>
+            The hosted server processes the values your assistant sends. It does
+            not save calculation inputs or results. Your AI provider may retain
+            chats. For local calculations, use the
+            <a
+              href="https://github.com/rizwantedx-dot/calculator-mcp-server#local-setup"
+              >local setup guide</a
+            >. Read the <a href="/privacy">privacy notice</a>.
+          </p>
+        </details>
       </section>
       <footer>
         <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·

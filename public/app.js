@@ -74,8 +74,12 @@ el("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(endpoint);
     el("copy").textContent = "Copied ✓";
+    setTimeout(() => (el("copy").textContent = "Copy URL"), 2000);
   } catch {
-    el("copy").textContent = "Select the URL to copy";
+    el("endpoint").focus();
+    window.getSelection()?.selectAllChildren(el("endpoint"));
+    el("check-result").textContent =
+      "Use your device’s copy command on the selected URL.";
   }
 };
 function add(parent, tag, text) {
@@ -466,7 +470,7 @@ if (form)
 
 el("connection-note").textContent =
   location.protocol === "https:"
-    ? "Check your client’s connector permissions. This server receives your inputs to calculate results."
+    ? ""
     : "This local URL works only on this computer. Hosted AI clients need a public HTTPS endpoint.";
 const serverConfig = { name: "calculator-mcp", type: "http", url: endpoint };
 el("vscode").href =
@@ -594,20 +598,53 @@ el("copy-sample").onclick = async () => {
 };
 el("close").onclick = el("setup-link").onclick = () => promptDialog.close();
 const panels = [...document.querySelectorAll("#connect details")];
+const bar = el("clients");
+el("install-cursor").href =
+  "https://cursor.com/install-mcp?name=calculator-mcp&config=" +
+  encodeURIComponent(btoa(JSON.stringify({ url: endpoint })));
+function choose(panel) {
+  for (const item of panels) {
+    item.hidden = item !== panel;
+    item.open = item === panel;
+  }
+  for (const child of bar.children)
+    child.setAttribute(
+      "aria-pressed",
+      String(child.getAttribute("aria-controls") === panel.id),
+    );
+  el("url-box").hidden = !["chatgpt", "claude"].includes(panel.id);
+  el("connection-note").hidden =
+    location.protocol === "https:" || el("url-box").hidden;
+}
 for (const panel of panels) {
   const summary = panel.querySelector("summary");
-  const button = add(el("clients"), "button", summary.textContent.trim());
+  const button = add(bar, "button", summary.textContent.trim());
+  panel.id = summary.textContent.trim().toLowerCase().replaceAll(" ", "-");
+  button.setAttribute("aria-controls", panel.id);
   summary.hidden = true;
   button.onclick = () => {
-    for (const item of panels) {
-      item.hidden = item !== panel;
-      item.open = item === panel;
-    }
-    for (const child of el("clients").children)
-      child.setAttribute("aria-pressed", String(child === button));
+    choose(panel);
+    history.replaceState(null, "", "#connect-" + panel.id);
   };
 }
-const defaultClient = location.protocol === "https:" ? "ChatGPT" : "Codex";
-[...el("clients").children]
-  .find((b) => b.textContent === defaultClient)
-  ?.click();
+function fromHash() {
+  const requested = panels.find((p) => location.hash === "#connect-" + p.id);
+  if (requested) {
+    choose(requested);
+    el("connect").scrollIntoView({ behavior: "instant", block: "start" });
+  } else if (!bar.querySelector('[aria-pressed="true"]'))
+    choose(el(location.protocol === "https:" ? "chatgpt" : "codex"));
+}
+fromHash();
+window.addEventListener("hashchange", fromHash);
+el("try-prompt").onclick = async () => {
+  const text =
+    "Use Calculator MCP to calculate debt yield for $120,000 in annual net operating income and a $1.5 million loan. Show the formula.";
+  try {
+    await navigator.clipboard.writeText(text);
+    el("check-result").textContent =
+      "Copied. Paste into a new chat and check for a Calculator MCP tool call and an 8% result.";
+  } catch {
+    el("check-result").textContent = text;
+  }
+};

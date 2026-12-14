@@ -44,6 +44,35 @@ try {
     assert.equal(await page.locator("#connect details:visible").count(), 1);
   }
   assert.equal(await page.locator("#clients button").count(), 7);
+  for (const id of [
+    "chatgpt",
+    "claude",
+    "codex",
+    "claude-code",
+    "antigravity",
+    "vs-code",
+    "cursor",
+  ]) {
+    await page.goto(base + "/#connect-" + id);
+    await page.locator("#connect details#" + id).waitFor();
+    assert.equal(
+      await page.locator("#url-box").isVisible(),
+      ["chatgpt", "claude"].includes(id),
+    );
+    assert.equal(await page.locator('[id="' + id + '"]').count(), 1);
+  }
+  const cursor = new URL(
+    await page.locator("#install-cursor").getAttribute("href"),
+  );
+  assert.equal(
+    JSON.parse(atob(cursor.searchParams.get("config"))).url,
+    base + "/mcp",
+  );
+  const vscode = await page.locator("#vscode").getAttribute("href");
+  assert.equal(
+    JSON.parse(decodeURIComponent(vscode.split("?")[1])).url,
+    base + "/mcp",
+  );
   for (const width of [320, 375, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     assert.ok(

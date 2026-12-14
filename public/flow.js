@@ -1,17 +1,3 @@
-const address = document.getElementById("address"),
-  notice = document.getElementById("notice");
-address.textContent = location.origin + "/mcp";
-let timeout;
-document.getElementById("quickcopy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(address.textContent);
-    notice.textContent = "Server URL copied";
-  } catch {
-    notice.textContent = "Select the URL to copy it";
-  }
-  clearTimeout(timeout);
-  timeout = setTimeout(() => (notice.textContent = ""), 2300);
-};
 const canvas = document.querySelector(".intro canvas"),
   ctx = canvas.getContext("2d");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -34,11 +20,8 @@ function layout() {
   canvas.width = w * ratio;
   canvas.height = h * ratio;
   ctx.scale(ratio, ratio);
-  const scale = Math.min(122, h * 0.147, w * 0.285);
-  const mid =
-    document.querySelector(".welcome h1").getBoundingClientRect().top -
-    canvas.getBoundingClientRect().top -
-    scale * 1.08;
+  const scale = Math.min(139, h * 0.61, w * 0.37);
+  const mid = h * 0.5;
   dots = [];
   // Offset rows follow a twisted lemniscate, with depth separating the crossing.
   for (let i = 0; i < 164; i++) {

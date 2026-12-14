@@ -23,5 +23,5 @@ with ZipFile("Calculator-MCP-Hostinger.zip", "w", ZIP_DEFLATED) as archive:
         archive.write(filename)
     for folder in ["dist", "public"]:
         for path in sorted(Path(folder).rglob("*")):
-            if path.is_file() and path.suffix in {".js",".css",".svg",".json",".html"}:
+            if path.is_file() and path.suffix in {".js",".css",".svg",".png",".json",".html"}:
                 archive.write(path, path.as_posix())
