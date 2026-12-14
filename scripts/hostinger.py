@@ -23,5 +23,5 @@ with ZipFile("Calculator-MCP-Hostinger.zip", "w", ZIP_DEFLATED) as archive:
         archive.write(filename)
     for folder in ["dist", "public"]:
         for path in sorted(Path(folder).rglob("*")):
-            if path.is_file() and path.suffix in {".js",".css",".svg",".png",".json",".html"}:
+            if path.is_file() and (path.name in {"BingSiteAuth.xml","af19ff9c-e7dd-4ec3-879c-29d93c8782a4.txt"} or path.suffix in {".js",".css",".svg",".png",".json",".html"}):
                 archive.write(path, path.as_posix())
