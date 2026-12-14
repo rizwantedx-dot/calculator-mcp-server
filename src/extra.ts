@@ -35,6 +35,38 @@ const splits: Record<string, string> = {
   Union: "Dublin",
   Wood: "Rossford",
 };
+// Offer close matches for a typo, but never apply a suggested rate silently.
+function suggestCounty(input: string) {
+  const word = input.toLowerCase().replace(/\s+county$/, "");
+  const matches = Object.keys(ohio)
+    .filter((name) => !/(COTA|TARTA)/.test(name))
+    .map((name) => {
+      const row = Array.from({ length: word.length + 1 }, (_, i) => i);
+      for (const ch of name.toLowerCase()) {
+        let diagonal = row[0]++;
+        for (let j = 1; j <= word.length; j++) {
+          const prior = row[j];
+          row[j] = Math.min(
+            prior + 1,
+            row[j - 1] + 1,
+            diagonal + Number(ch !== word[j - 1]),
+          );
+          diagonal = prior;
+        }
+      }
+      return { name, d: row[word.length] };
+    })
+    .filter(({ d }) => d <= Math.min(2, Math.floor(word.length / 3)))
+    .sort((a, b) => a.d - b.d);
+  return matches.length
+    ? "Which Ohio county did you mean? Possible matches include " +
+        matches
+          .slice(0, 3)
+          .map((m) => m.name)
+          .join(", ") +
+        "."
+    : "Which Ohio county applies? Please use a county name, not a city or ZIP.";
+}
 const cents = (x: D) => x.toDecimalPlaces(2).toNumber();
 export function ohioTax(
   x: z.infer<z.ZodObject<typeof location>>,
@@ -53,11 +85,7 @@ export function ohioTax(
       !/(COTA|TARTA)/.test(k) &&
       k.toLowerCase() === x.county.replace(/\s+county$/i, "").toLowerCase(),
   );
-  if (!county)
-    return error(
-      "Check the Ohio county spelling. Example: Franklin County.",
-      "unknown_county",
-    );
+  if (!county) return error(suggestCounty(x.county), "unknown_county");
   const district = county === "Wood" ? "TARTA" : "COTA";
   const rates: Record<string, number> = ohio;
   const local = rates[county + " " + district];
@@ -130,10 +158,14 @@ export function ohioTax(
   );
 }
 const lease = z.strictObject({
-  car_price: money,
+  car_price: money.describe("Purchase price in USD before the down payment"),
   lease_monthly_payment: money,
   lease_down_payment: dollars,
-  term_months: n.int().min(1).max(120),
+  term_months: n
+    .int()
+    .min(1)
+    .max(120)
+    .describe("Lease length and comparison period in months"),
   buy_down_payment: dollars,
   loan_apr_percent: n.min(0).max(100),
   loan_term_months: n
@@ -152,7 +184,10 @@ const lease = z.strictObject({
     .max(200000)
     .optional()
     .describe("Annual allowance"),
-  excess_mile_fee: dollars.max(10).optional(),
+  excess_mile_fee: dollars
+    .max(10)
+    .optional()
+    .describe("USD per excess mile, e.g. 0.25"),
   lease_other_costs: dollars.optional(),
   buy_other_costs: dollars.optional(),
 });
@@ -164,7 +199,7 @@ export function compare(x: z.infer<typeof lease>) {
   );
   if (mileage.length > 0 && mileage.length < 3)
     return error(
-      "Give annual_miles, miles_limit and excess_mile_fee together.",
+      "What are your annual miles, the yearly lease allowance and the fee in dollars per excess mile?",
     );
   const m = x.term_months,
     term = x.loan_term_months ?? m,
@@ -268,7 +303,9 @@ export function registerExtra(server: McpServer) {
       inputSchema: z.strictObject({
         ...location,
         amount: money,
-        shipping: dollars.optional(),
+        shipping: dollars
+          .optional()
+          .describe("Taxable shipping in USD. Default zero."),
       }),
       outputSchema: {
         ...common,

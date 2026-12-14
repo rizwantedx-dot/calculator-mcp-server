@@ -98,6 +98,7 @@ const friendly = (k) =>
   })[k] ?? k.replaceAll("_", " ").replace(/^[a-z]/, (s) => s.toUpperCase());
 async function rpc(method, params = {}) {
   const res = await fetch(endpoint, {
+    signal: AbortSignal.timeout(12000),
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -115,7 +116,8 @@ async function rpc(method, params = {}) {
     );
   const body = await res.json();
   if (body.error) throw Error(body.error.message);
-  if (body.result.isError) throw Error(body.result.content[0].text);
+  if (body.result.isError)
+    throw Error(body.result._meta?.question ?? body.result.content[0].text);
   return body.result;
 }
 function clear() {
@@ -128,10 +130,18 @@ function clear() {
     "Check the example values and choose Calculate to see the breakdown.",
   );
 }
-function select(tool) {
+function select(tool, initial = false) {
   current = tool;
   clear();
-  history.replaceState(null, "", "#" + tool.name);
+  if (
+    !initial ||
+    (location.hash !== "#connect" &&
+      location.hash !== "#try" &&
+      location.hash !== "#methods")
+  )
+    history.replaceState(null, "", "#" + tool.name);
+  el("prompt-tool").value = tool.name;
+  showQuestion();
   for (const b of el("tools").children)
     b.setAttribute("aria-pressed", String(b.textContent === tool.title));
   el("title").textContent = tool.title;
@@ -143,12 +153,23 @@ function select(tool) {
     const label = add(
       box,
       "label",
-      friendly(k.replaceAll(".", " ")) + (required ? "" : " (optional)"),
+      friendly(k.replaceAll(".", " ")) +
+        (required ||
+        [
+          "occupational_tax_percent",
+          "transit",
+          "total_price",
+          "price_per_sq_ft",
+          "mode",
+        ].includes(k)
+          ? ""
+          : " (optional)"),
     );
     if (s.description) add(label, "small", s.description);
     const input = add(label, s.enum ? "select" : "input", "");
     input.name = k;
-    input.required = required;
+    input.required =
+      required || k === "mode" || k === "occupational_tax_percent";
     if (s.enum) {
       add(input, "option", "Choose…").value = "";
       for (const choice of s.enum)
@@ -179,11 +200,26 @@ function select(tool) {
       addLoan();
       addLoan();
       const more = add(box, "button", "+ Add loan");
+      const remove = add(box, "button", "Remove last loan");
+      remove.type = "button";
+      remove.disabled = true;
+      remove.onclick = () => {
+        if (count <= 2) return;
+        clear();
+        for (const key of ["balance", "rate_percent"])
+          form.elements
+            .namedItem("loan." + count + "." + key)
+            .parentElement.remove();
+        count--;
+        more.disabled = false;
+        remove.disabled = count === 2;
+      };
       more.type = "button";
       more.onclick = () => {
         clear();
         addLoan();
-        box.append(more);
+        box.append(more, remove);
+        remove.disabled = false;
         more.disabled = count === 10;
       };
     } else
@@ -206,10 +242,29 @@ function sync() {
     toggle("total_price", f.mode.value === "total_price", true);
     toggle("price_per_sq_ft", f.mode.value !== "total_price", true);
   }
+  if (f.transit) {
+    const county = f.county.value
+      .trim()
+      .replace(/ county$/i, "")
+      .toLowerCase();
+    const split = [
+      "delaware",
+      "fairfield",
+      "licking",
+      "union",
+      "wood",
+    ].includes(county);
+    toggle("transit", !split, split);
+    for (const opt of f.transit.options)
+      opt.disabled = opt.value === (county === "wood" ? "COTA" : "TARTA");
+    if (!split || f.transit.selectedOptions[0]?.disabled) f.transit.value = "";
+  }
   if (f.income_frequency)
     toggle("hours_per_week", f.income_frequency.value !== "hourly");
 }
-form.oninput = () => {
+form.oninput = (event) => {
+  if (event.target.name === "county" && form.elements.transit)
+    form.elements.transit.value = "";
   sync();
   clear();
 };
@@ -319,7 +374,11 @@ rpc("tools/list")
     }
     const chosen = tools.find((t) => t.name === location.hash.slice(1));
     if (chosen) select(chosen);
-    else el("tools").firstChild.click();
+    else
+      select(
+        tools.find((t) => t.name === Object.keys(examples)[0]),
+        true,
+      );
   })
   .catch((err) => {
     el("title").textContent = err.message;
@@ -333,10 +392,14 @@ const serverConfig = { name: "calculator-mcp", type: "http", url: endpoint };
 el("vscode").href =
   "vscode:mcp/install?" + encodeURIComponent(JSON.stringify(serverConfig));
 for (const [id, config] of Object.entries({
+  codex: "codex mcp add calculator-mcp --url " + endpoint,
+  claude: "claude mcp add --transport http calculator-mcp " + endpoint,
+  agy: { mcpServers: { "calculator-mcp": { serverUrl: endpoint } } },
   vs: { servers: { "calculator-mcp": { type: "http", url: endpoint } } },
   cursor: { mcpServers: { "calculator-mcp": { url: endpoint } } },
 })) {
-  const text = JSON.stringify(config, null, 2);
+  const text =
+    typeof config === "string" ? config : JSON.stringify(config, null, 2);
   el(id + "config").textContent = text;
   const button = el("copy" + id);
   button.onclick = async () => {
@@ -348,3 +411,43 @@ for (const [id, config] of Object.entries({
     }
   };
 }
+
+function showQuestion() {
+  el("question").textContent = el(
+    "prompt-" + el("prompt-tool").value,
+  ).content.textContent;
+  el("copyquestion").textContent = "Copy example question";
+}
+showQuestion();
+el("prompt-tool").onchange = showQuestion;
+el("copyquestion").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("question").textContent);
+    el("copyquestion").textContent = "Copied ✓";
+  } catch {
+    el("copyquestion").textContent = "Select the example above to copy";
+  }
+};
+el("check-connection").onclick = async () => {
+  const output = el("check-result");
+  el("check-connection").disabled = true;
+  output.textContent = "Checking the tool list and one example…";
+  try {
+    const { tools } = await rpc("tools/list");
+    const sample = await rpc("tools/call", {
+      name: "debt_yield",
+      arguments: { net_operating_income: 120000, loan_amount: 1500000 },
+    });
+    if (
+      sample.structuredContent?.result?.debt_yield_percent !== 8 ||
+      tools.length !== 10
+    )
+      throw Error("Unexpected result. Refresh the page and try again.");
+    output.textContent =
+      "Server ready. All 10 tools found. Sample debt yield verified at 8%. Check your AI client separately.";
+  } catch (err) {
+    output.textContent = err.message;
+  } finally {
+    el("check-connection").disabled = false;
+  }
+};

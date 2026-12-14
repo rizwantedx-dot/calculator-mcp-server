@@ -258,3 +258,22 @@ pre {
 #methods {
   margin-bottom: 28px;
 }
+
+#try select {
+  display: block;
+  max-width: 28rem;
+}
+#try blockquote {
+  border-left: 4px solid #68a889;
+  margin: 20px 0;
+  padding: 12px 18px;
+  background: #f5f8f3;
+  font-size: 17px;
+}
+#check-result {
+  color: #164a41;
+}
+#connect pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

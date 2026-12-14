@@ -52,10 +52,10 @@
         <div class="actions">
           <code id="endpoint"></code><button id="copy">Copy endpoint</button>
         </div>
-        <p>
-          Try asking “What was the tax on a $250 purchase in Franklin County,
-          Ohio on November 1, 2026?”
-        </p>
+        <div class="actions">
+          <button id="check-connection">Test this server</button
+          ><output id="check-result" aria-live="polite"></output>
+        </div>
         <p id="connection-note"></p>
         <details>
           <summary>ChatGPT and Claude</summary>
@@ -76,6 +76,44 @@
           >
         </details>
         <details>
+          <summary>Codex</summary>
+          <p>
+            Run this in a terminal. Then use <code>codex mcp list</code> to
+            check the connection and open a new session.
+          </p>
+          <pre id="codexconfig"></pre>
+          <button id="copycodex">Copy Codex command</button>
+          <p>
+            <a href="https://developers.openai.com/codex/mcp/"
+              >Codex MCP guide ↗</a
+            >
+          </p>
+        </details>
+        <details>
+          <summary>Claude Code</summary>
+          <p>
+            Run the command in your project. Type <code>/mcp</code> in Claude
+            Code to check the server.
+          </p>
+          <pre id="claudeconfig"></pre>
+          <button id="copyclaude">Copy Claude Code command</button>
+        </details>
+        <details>
+          <summary>Google Antigravity</summary>
+          <p>
+            Open the MCP manager, edit the raw configuration and merge this
+            entry into <code>mcp_config.json</code>. Reload the servers. For a
+            single workspace use <code>.agents/mcp_config.json</code>.
+          </p>
+          <pre id="agyconfig"></pre>
+          <button id="copyagy">Copy Antigravity config</button>
+          <p>
+            <a href="https://antigravity.google/docs/cli/mcp/"
+              >Antigravity MCP guide ↗</a
+            >
+          </p>
+        </details>
+        <details>
           <summary>VS Code and Cursor</summary>
           <p>
             <a id="vscode">Add to VS Code ↗</a> or merge the following into
@@ -89,6 +127,21 @@
           <pre id="cursorconfig"></pre>
           <button id="copycursor">Copy Cursor config</button>
         </details>
+      </section>
+      <section id="try">
+        <h2>Try it in your AI chat</h2>
+        <p>
+          After connecting, copy a sample question. Replace the example numbers
+          with your own.
+        </p>
+        <label
+          >Choose a calculation<select id="prompt-tool">
+            <!--questions-->
+          </select></label
+        >
+        <!--prompts-->
+        <blockquote id="question"></blockquote>
+        <button id="copyquestion">Copy example question</button>
       </section>
       <section id="methods">
         <h2>Methods and sources</h2>

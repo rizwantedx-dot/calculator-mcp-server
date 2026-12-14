@@ -1,5 +1,5 @@
 export const brand = "Calculator MCP";
-export const version = "0.3.0";
+export const version = "0.4.0";
 export const production = process.env.NODE_ENV === "production";
 export const host = process.env.HOST || (production ? "0.0.0.0" : "127.0.0.1");
 export function publicOrigin() {
@@ -107,3 +107,8 @@ export const guides: Record<
   ],
 };
 export const toolPath = (name: string) => "/tools/" + name.replaceAll("_", "-");
+
+export const methodURL = (name: string) =>
+  process.env.CALCULATOR_STDIO === "1" && !process.env.PUBLIC_ORIGIN
+    ? "calculator://methods/" + name
+    : publicOrigin() + toolPath(name);

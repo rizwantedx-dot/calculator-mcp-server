@@ -1,12 +1,38 @@
 # Calculator MCP
 
-A local TypeScript MCP server with ten calculators for sales tax, take-home pay, car financing, boat freight, real estate, loans and roofing. Connect over Streamable HTTP or use the included browser interface. No API key required.
+A local TypeScript MCP server with ten calculators for sales tax, take-home pay, car financing, boat freight, real estate, loans and roofing. Connect over Streamable HTTP, launch a local stdio process or use the browser interface. No API key required.
 
 After starting the server, open [the preview](http://127.0.0.1:8788/) for editable examples and copyable results. The browser sends the same tool calls as an MCP client. Inputs stay out of the URL. Links to calculator websites include the tool name in campaign tags.
 
 ## Connect a client
 
-The planned public endpoint is `https://calculatormcp.store/mcp`. Until deployment, use the local URL below. The [connection panel](http://127.0.0.1:8788/#connect) provides a VS Code installation link, copyable Cursor and VS Code configurations, and ChatGPT and Claude setup guidance.
+The planned public endpoint is `https://calculatormcp.store/mcp`. Until deployment, use the local URL below. The [connection panel](http://127.0.0.1:8788/#connect) includes setup for ChatGPT, Codex, Claude, Claude Code, Google Antigravity, VS Code and Cursor. Test an example there before connecting.
+
+### Local setup without running a separate server
+
+Install Node.js 24, clone the repository, then run these commands in the checkout.
+
+```sh
+npm ci
+npm run build
+npm run connect
+```
+
+The last command prints ready-to-merge settings with your absolute paths. It makes no changes to client files. Keep the checkout in place. Your client starts Node and runs the calculators locally. No listening port or SQLite file is needed. Use the Node executable directly for stdio so package manager output cannot corrupt protocol messages.
+
+| Client | Setup |
+|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | Merge the printed TOML into your Codex config, or run `codex mcp add calculator-mcp -- node "/absolute/path/to/dist/stdio.js"`. Check `codex mcp get calculator-mcp`. |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | Run `claude mcp add calculator-mcp -- node "/absolute/path/to/dist/stdio.js"`. Check `/mcp`. |
+| [Google Antigravity](https://antigravity.google/docs/cli/mcp/) | Merge the printed mcpServers entry into the workspace's `.agents/mcp_config.json` and reload MCP. |
+| VS Code, Cursor, Claude Desktop | Merge the matching printed entry into the client's MCP configuration. Review the executable path before approving. |
+| [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) or [Claude on the web](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities) | Requires reachable HTTPS and access to custom connectors. After deployment, paste the public endpoint in the custom server dialog. |
+
+Verify with “Use Calculator MCP for $120,000 annual NOI on a $1.5 million loan.” Expect 8% debt yield. If tools are missing, refresh the client's server list and check its permissions.
+
+### Optional client features
+
+Clients supporting MCP prompts can run `calculator_example` or `compare_scenarios`. The comparison prompt asks the assistant to calculate both cases using matched units. Clients supporting resources can read ten method guides and `calculator://coverage/catalog`. In stdio mode, method references use the local resource URI unless PUBLIC_ORIGIN points at an available site. For tools-only clients, use the same calculators directly and copy a question from the [example picker](http://127.0.0.1:8788/#try).
 
 Each successful response includes `citation.title`, `citation.url` and `citation.version` for the method. The method URL contains no calculation inputs. Use data sources to verify underlying rates. The AI client decides which links to display.
 

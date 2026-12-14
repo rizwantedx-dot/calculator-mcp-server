@@ -28,6 +28,29 @@ try {
     base + "/mcp",
   );
   assert.equal(await page.locator(".methods a").count(), 10);
+  assert.equal(await page.locator("#prompt-tool option").count(), 10);
+  assert.equal(
+    JSON.parse(await page.locator("#agyconfig").textContent()).mcpServers[
+      "calculator-mcp"
+    ].serverUrl,
+    base + "/mcp",
+  );
+  assert.equal(
+    await page.locator("#codexconfig").textContent(),
+    "codex mcp add calculator-mcp --url " + base + "/mcp",
+  );
+  await page.locator("#check-connection").click();
+  await page.getByText(/Server ready/).waitFor();
+  await page.locator("#prompt-tool").selectOption("roof_square_footage");
+  assert.match(
+    await page.locator("#question").textContent(),
+    /shingle bundles/,
+  );
+  await page.getByRole("button", { name: "Blended Rate Calculator" }).click();
+  await page.getByRole("button", { name: "+ Add loan" }).click();
+  assert.equal(await page.locator("#inputs input").count(), 6);
+  await page.getByRole("button", { name: "Remove last loan" }).click();
+  assert.equal(await page.locator("#inputs input").count(), 4);
   assert.equal(await page.locator("nav button").count(), 10);
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 });

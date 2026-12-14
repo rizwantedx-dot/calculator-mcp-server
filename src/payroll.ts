@@ -111,6 +111,7 @@ const ky = z.strictObject({
   occupational_tax_percent: n
     .min(0)
     .max(20)
+    .optional()
     .describe(
       "Confirmed combined local percent on gross wages. Use zero only if confirmed exempt.",
     ),
@@ -173,6 +174,11 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
         .toLowerCase()
         .replace(/ county$/, "")
         .replace(/[^a-z]/g, "");
+    if (x.county.toLowerCase() === "baltimore")
+      return error(
+        "Do you live in Baltimore City or Baltimore County?",
+        "ambiguous_location",
+      );
     const county = Object.keys(counties).find(
       (k) => norm(k) === norm(x.county),
     );
@@ -210,6 +216,11 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
         " MW507 allowances. Uses graduated estimates and $3,400 payroll deduction. No 2026 FAMLI contribution.",
     );
   } else {
+    if (x.occupational_tax_percent === undefined)
+      return error(
+        "What combined local occupational tax percentage applies to your gross wages? Use 0 only if you confirmed no local tax applies.",
+        "missing_rate",
+      );
     state = tax(wages.minus(3360), [], [3.5]);
     local = tax(gross, [], [x.occupational_tax_percent]);
     assumptions.push(
@@ -258,10 +269,19 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
           ]
         : federal,
     },
-    "Estimated " +
-      x.pay_frequency +
-      " take-home $" +
-      period(net).toFixed(2) +
+    "Estimated take-home " +
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+      }).format(period(net)) +
+      " " +
+      {
+        weekly: "per week",
+        biweekly: "every two weeks",
+        semimonthly: "twice a month",
+        monthly: "per month",
+        annual: "per year",
+      }[x.pay_frequency] +
       ".",
   );
   result.structuredContent.breakdown = Object.entries({

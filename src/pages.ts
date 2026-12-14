@@ -1,3 +1,4 @@
+import { questions } from "./assistant.js";
 import type { Express } from "express";
 import { readFileSync } from "node:fs";
 import { guides, publicOrigin, toolPath, brand, version } from "./catalog.js";
@@ -33,6 +34,23 @@ export function pages(app: Express) {
     escape(desc) +
     '">';
   const home = index
+    .replace(
+      "<!--questions-->",
+      Object.entries(questions)
+        .map(
+          ([key, q]) =>
+            `<option value="${key}">${escape(guides[key][0])}</option>`,
+        )
+        .join(""),
+    )
+    .replace(
+      "<!--prompts-->",
+      Object.entries(questions)
+        .map(
+          ([key, q]) => `<template id="prompt-${key}">${escape(q)}</template>`,
+        )
+        .join(""),
+    )
     .replace("<!--methods-->", list)
     .replace(
       "<!--metadata-->",

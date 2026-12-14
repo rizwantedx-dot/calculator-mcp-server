@@ -27,6 +27,13 @@ try {
   );
   assert.equal(client.getServerVersion()?.title, "Calculator MCP");
   const { tools } = await client.listTools();
+  const prompts = await client.listPrompts();
+  assert.ok(prompts.prompts.some((p) => p.name === "compare_scenarios"));
+  assert.equal((await client.listResources()).resources.length, 11);
+  const guide = await client.readResource({
+    uri: canonical + "/tools/debt-yield",
+  });
+  assert.match(guide.contents[0].text, /annual net operating income/);
   assert.equal(tools.length, 10);
   for (const tool of tools) {
     const path = "/tools/" + tool.name.replaceAll("_", "-");

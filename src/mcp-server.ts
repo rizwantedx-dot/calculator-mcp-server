@@ -1,3 +1,4 @@
+import { registerAssistant } from "./assistant.js";
 import { brand, version, publicOrigin } from "./catalog.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -22,11 +23,14 @@ export function makeServer() {
       name: "calculator-mcp",
       title: brand,
       version,
-      websiteUrl: publicOrigin(),
+      websiteUrl:
+        process.env.CALCULATOR_STDIO === "1" && !process.env.PUBLIC_ORIGIN
+          ? "https://github.com/rizwantedx-dot/calculator-mcp-server"
+          : publicOrigin(),
     },
     {
       instructions:
-        "Ask for missing details. Each result includes a method reference and, where applicable, underlying sources.",
+        "Use details already given. Ask one short question for missing essentials together. Never guess a tax location, rate or boat profile. USD amounts are numbers without symbols. Percentages use 5 for 5%. Lead with the summary, then explain relevant assumptions. Cite the method and underlying rate source when useful. For comparisons run the same tool once per scenario with matching units.",
     },
   );
   server.registerTool(
@@ -106,8 +110,14 @@ export function makeServer() {
       description:
         "Divide total price by area or estimate total property price from a unit price. Optional Nov 2026 US metro listing benchmarks.",
       inputSchema: z.strictObject({
-        mode: z.enum(["price_per_sq_ft", "total_price"]),
-        area_sq_ft: n.min(0.01).max(1e9),
+        mode: z
+          .enum(["price_per_sq_ft", "total_price"])
+          .optional()
+          .describe("What to calculate. Inferred when one price is given."),
+        area_sq_ft: n
+          .min(0.01)
+          .max(1e9)
+          .describe("Livable area in square feet"),
         total_price: money.optional(),
         price_per_sq_ft: money.max(1e6).optional(),
         city: z.string().trim().min(1).max(100).optional(),
@@ -125,16 +135,20 @@ export function makeServer() {
       },
     },
     (x) => {
-      const reverse = x.mode === "total_price";
+      const reverse = x.mode
+        ? x.mode === "total_price"
+        : x.price_per_sq_ft !== undefined;
       const input = reverse ? x.price_per_sq_ft : x.total_price;
       if (
         input === undefined ||
         (reverse ? x.total_price : x.price_per_sq_ft) !== undefined
       )
         return error(
-          "Provide only " +
-            (reverse ? "price_per_sq_ft" : "total_price") +
-            " with area_sq_ft for this mode.",
+          x.mode
+            ? reverse
+              ? "What is the price per square foot? Leave the total blank."
+              : "What is the total property price? Leave the unit price blank."
+            : "Please give either the total property price or the price per square foot, but not both.",
         );
       const basic = calc.price(x.area_sq_ft, input, reverse);
       const norm = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "");
@@ -186,14 +200,24 @@ export function makeServer() {
       description:
         "Estimate roof area, roofing squares and whole shingle bundles for a simple uniform pitch. Include overhangs in the dimensions.",
       inputSchema: z.strictObject({
-        length_ft: dimension,
-        width_ft: dimension,
+        length_ft: dimension.describe("Length in feet, including overhangs"),
+        width_ft: dimension.describe("Width in feet, including overhangs"),
         pitch: z
           .string()
-          .regex(/^(?:[0-9]|1[0-9]|2[0-4])\/12$/)
-          .optional(),
-        waste_percent: n.min(0).max(30).optional(),
-        bundles_per_square: n.int().min(1).max(20).optional(),
+          .regex(/^(?:[0-9]|1[0-9]|2[0-4])\s*[/:]\s*12$/)
+          .optional()
+          .describe("Rise over 12, such as 6:12 or 6/12. Defaults to 6/12."),
+        waste_percent: n
+          .min(0)
+          .max(30)
+          .optional()
+          .describe("Extra material, defaults to 10%"),
+        bundles_per_square: n
+          .int()
+          .min(1)
+          .max(20)
+          .optional()
+          .describe("Default 3 bundles per 100 square feet"),
       }),
       outputSchema: {
         ...common,
@@ -208,7 +232,7 @@ export function makeServer() {
       },
     },
     (x) => {
-      const pitch = x.pitch ?? "6/12",
+      const pitch = x.pitch?.replace(/\s/g, "").replace(":", "/") ?? "6/12",
         waste = x.waste_percent ?? 10,
         bundles = x.bundles_per_square ?? 3;
       return answer(
@@ -223,6 +247,7 @@ export function makeServer() {
       );
     },
   );
+  registerAssistant(server);
   registerExtra(server);
   registerPayroll(server);
   return server;

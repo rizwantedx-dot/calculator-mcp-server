@@ -1,4 +1,4 @@
-import { brand, version, publicOrigin, toolPath } from "./catalog.js";
+import { brand, version, methodURL } from "./catalog.js";
 import { z } from "zod";
 export const annotations = {
   readOnlyHint: true,
@@ -9,6 +9,7 @@ export const annotations = {
 export const money = z.number().min(0.01).max(1e10).multipleOf(0.01);
 export const common = {
   tool: z.string(),
+  summary: z.string(),
   citation: z.object({ title: z.string(), url: z.url(), version: z.string() }),
   breakdown: z.array(
     z.object({ label: z.string(), value: z.number(), unit: z.string() }),
@@ -28,6 +29,7 @@ export const common = {
 export function error(message: string, code = "invalid_input") {
   return {
     isError: true,
+    _meta: { code, question: message },
     content: [{ type: "text" as const, text: code + ": " + message }],
   };
 }
@@ -94,11 +96,47 @@ export function answer(
   const sources = data ? [data.url, ...(data.other ?? [])] : [];
   const citation = {
     title: brand + " — " + title,
-    url: publicOrigin() + toolPath(tool),
+    url: methodURL(tool),
     version,
   };
+  const f = (key: string) => usd.format(Number(result[key]));
+  const summaries: Record<string, () => string> = {
+    debt_yield: () =>
+      result.debt_yield_percent +
+      "% debt yield." +
+      (result.ltv_percent !== undefined
+        ? " Loan-to-value is " + result.ltv_percent + "%."
+        : ""),
+    blended_rate: () =>
+      result.blended_rate_percent +
+      "% blended rate on " +
+      f("total_balance") +
+      ", or about " +
+      f("annual_interest") +
+      " per year in simple interest.",
+    square_foot_price: () =>
+      f("price_per_sq_ft") +
+      " per square foot, " +
+      f("total_price") +
+      " total." +
+      (result.benchmark_metro
+        ? " " +
+          result.benchmark_metro +
+          " median listing price: " +
+          f("city_benchmark_per_sq_ft") +
+          " per square foot in November 2026."
+        : ""),
+    roof_square_footage: () =>
+      result.bundle_estimate +
+      " bundles including waste for " +
+      result.roof_area_sq_ft +
+      " square feet (" +
+      result.roofing_squares +
+      " roofing squares before waste).",
+  };
+  const summary = headline ?? summaries[tool]?.() ?? title;
   const text = [
-    headline,
+    summary,
     ...lines,
     ...assumptions,
     disclaimer,
@@ -113,6 +151,7 @@ export function answer(
     structuredContent: {
       tool,
       citation,
+      summary,
       result,
       breakdown,
       assumptions,
