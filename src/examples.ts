@@ -1,4 +1,22 @@
 export const examples = {
+  west_virginia_paycheck: {
+    gross_pay: 60000,
+    pay_frequency: "annual",
+    tax_year: 2026,
+    allowances: 1,
+    charleston_weeks: 52,
+  },
+  new_jersey_paycheck: {
+    gross_pay: 60000,
+    pay_frequency: "annual",
+    tax_year: 2026,
+    personal_exemption: "self",
+  },
+  claude_token_cost: {
+    model: "claude-sonnet-4-6",
+    input_tokens: 10000,
+    output_tokens: 2000,
+  },
   ohio_sales_tax: {
     amount: 250,
     county: "Franklin",

@@ -32,14 +32,17 @@ test("real MCP client discovers and validates every enabled tool", async () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       "blended_rate",
       "boat_shipping_estimate",
+      "claude_token_cost",
       "debt_yield",
       "kentucky_paycheck",
       "lease_vs_buy_car",
       "maryland_paycheck",
+      "new_jersey_paycheck",
       "ohio_sales_tax",
       "ohio_sales_tax_reverse",
       "roof_square_footage",
       "square_foot_price",
+      "west_virginia_paycheck",
     ]);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -168,7 +171,7 @@ test("method pages and citation links use the configured HTTPS origin without in
         /<loc>https:\/\/calculatormcp\.store(\/tools\/[^<]+)<\/loc>/g,
       ),
     ];
-    expect(docs).toHaveLength(10);
+    expect(docs).toHaveLength(13);
     for (const [, path] of docs) {
       expect(home).toContain(path);
       const doc = await get(path);
@@ -203,5 +206,45 @@ test("method pages and citation links use the configured HTTPS origin without in
     if (before === undefined) delete process.env.PUBLIC_ORIGIN;
     else process.env.PUBLIC_ORIGIN = before;
     await stop();
+  }
+});
+
+import { DatabaseSync } from "node:sqlite";
+test("private usage counts attribute MCP outcomes without arguments", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "usage-")),
+    file = join(dir, "calls.sqlite");
+  const { url, stop } = await start(file);
+  const c = new Client({ name: "report-test", version: "1.2.3" });
+  try {
+    await c.connect(new StreamableHTTPClientTransport(url));
+    for (const args of [
+      { net_operating_income: 123456, loan_amount: 1500000 },
+      {},
+    ]) {
+      await c.callTool({ name: "debt_yield", arguments: args });
+    }
+    const db = new DatabaseSync(file);
+    try {
+      const rows = db.prepare("SELECT * FROM daily_usage").all();
+      expect(rows.length).toBe(2);
+      for (const row of rows)
+        expect(row).toMatchObject({
+          client: "report-test",
+          version: "1.2.3",
+          channel: "mcp",
+          tool: "debt_yield",
+          calls: 1,
+        });
+      expect(
+        JSON.stringify(db.prepare("SELECT * FROM usage_log").all()),
+      ).not.toContain("123456");
+    } finally {
+      db.close();
+    }
+    expect((await fetch(new URL("/reports/usage", url))).status).toBe(404);
+  } finally {
+    await c.close();
+    await stop();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

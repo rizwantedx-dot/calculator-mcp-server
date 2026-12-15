@@ -1,3 +1,4 @@
+import { metrics } from "./metrics.js";
 import { host, production, publicOrigin, version } from "./catalog.js";
 import { pages } from "./pages.js";
 import { homedir } from "node:os";
@@ -8,7 +9,8 @@ import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { makeServer } from "./mcp-server.js";
+import { usage } from "./usage.js";
+import { calculators, makeServer } from "./mcp-server.js";
 
 export function createApp(
   file = production
@@ -25,10 +27,24 @@ export function createApp(
     "INSERT INTO quota VALUES (?,1) ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls<? RETURNING calls",
   );
   const app = express();
+  const identify = usage(db);
   app.use(
     helmet({
       contentSecurityPolicy: {
         directives: {
+          "script-src": ["'self'", "https://www.googletagmanager.com"],
+          "connect-src": [
+            "'self'",
+            "https://*.google-analytics.com",
+            "https://*.analytics.google.com",
+            "https://*.googletagmanager.com",
+          ],
+          "img-src": [
+            "'self'",
+            "data:",
+            "https://*.google-analytics.com",
+            "https://*.googletagmanager.com",
+          ],
           "upgrade-insecure-requests":
             process.env.NODE_ENV === "production" ? [] : null,
         },
@@ -58,7 +74,7 @@ export function createApp(
       "trust proxy",
       process.env.TRUSTED_PROXIES.split(",").map((v) => v.trim()),
     );
-  pages(app);
+  metrics(app, db, pages(app));
   app.get("/health", (_, res) => {
     res.set("Cache-Control", "no-store");
     try {
@@ -83,7 +99,7 @@ export function createApp(
       .filter(Boolean),
   ];
   app.use(
-    "/mcp",
+    ["/mcp", "/api"],
     (req, res, next) => {
       res.set("Cache-Control", "no-store");
       if (
@@ -95,19 +111,48 @@ export function createApp(
       }
       next();
     },
+    express.json({ limit: "32kb" }),
+    (req, res, next) => {
+      const rest = req.baseUrl.toLowerCase() === "/api";
+      const record = identify(req, res, rest);
+      res.locals.record = record;
+      if (
+        req.method === "POST" &&
+        (rest || req.body?.method === "tools/call")
+      ) {
+        const name = rest ? req.path.slice(1) : req.body.params?.name;
+        res.once("finish", () =>
+          record(
+            name,
+            res.statusCode === 429 ? "rate_limited" : "request_error",
+          ),
+        );
+      }
+      next();
+    },
     rateLimit({
       windowMs: 60000,
       limit: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 60),
       standardHeaders: true,
       legacyHeaders: false,
+      handler: (_, res) =>
+        res
+          .status(429)
+          .json({
+            error: "rate_limited",
+            message:
+              "Too many requests from this IP. Wait for Retry-After before trying again.",
+            retry_after_seconds: Number(res.get("Retry-After") || 60),
+          }),
     }),
   );
-  app.post("/mcp", express.json({ limit: "32kb" }), async (req, res) => {
-    if (Array.isArray(req.body)) {
+  app.post(["/mcp", "/api/:tool"], async (req, res) => {
+    const rest = req.params.tool !== undefined;
+    if (!rest && Array.isArray(req.body)) {
       res.sendStatus(400);
       return;
     }
-    if (req.body?.method === "tools/call") {
+    if (rest || req.body?.method === "tools/call") {
       const now = new Date();
       try {
         const reservation = reserve.get(now.toISOString().slice(0, 10), cap);
@@ -132,11 +177,31 @@ export function createApp(
         return;
       }
     }
+    if (rest) {
+      const name = String(req.params.tool);
+      const result = calculators.run(name, req.body ?? {});
+      const status = result.isError
+        ? String(result._meta?.code ?? "invalid_input")
+        : "success";
+      res.locals.record(name, status);
+      if (result.isError)
+        res
+          .status(
+            status === "unknown_tool"
+              ? 404
+              : status === "internal_error"
+                ? 500
+                : 400,
+          )
+          .json({ error: status, message: result._meta?.question });
+      else res.json(result.structuredContent);
+      return;
+    }
     const deadline = setTimeout(() => {
       if (!res.headersSent) res.sendStatus(504);
     }, 5000);
     res.once("close", () => clearTimeout(deadline));
-    const server = makeServer();
+    const server = makeServer(res.locals.record);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -147,12 +212,31 @@ export function createApp(
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   });
+  app.all("/api/:tool", (_, res) =>
+    res
+      .set("Allow", "POST")
+      .status(405)
+      .json({
+        error: "method_not_allowed",
+        message: "POST a JSON object. See /openapi.json.",
+      }),
+  );
   app.all("/mcp", (_, res) => {
     res.set("Allow", "POST").sendStatus(405);
   });
   const errors: express.ErrorRequestHandler = (err, _req, res, _next) => {
-    if (!res.headersSent)
-      res.sendStatus([400, 413, 415].includes(err.status) ? err.status : 500);
+    if (!res.headersSent) {
+      const code = [400, 413, 415].includes(err.status) ? err.status : 500;
+      res
+        .status(code)
+        .json({
+          error: code === 500 ? "internal_error" : "invalid_request",
+          message:
+            code === 500
+              ? "Request failed."
+              : 'Expected a JSON object under 32 KB. Example: {"amount":250,"county":"Franklin"}',
+        });
+    }
   };
   app.use(errors);
   return { app, close: () => db.close() };

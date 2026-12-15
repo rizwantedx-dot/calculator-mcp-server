@@ -6,9 +6,9 @@
 [![Build and tests](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/check.yml)
 [![Data refresh](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml/badge.svg)](https://github.com/rizwantedx-dot/calculator-mcp-server/actions/workflows/refresh.yml)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-355a47)
-![Read-only tools](https://img.shields.io/badge/10_tools-read--only-5938cc)
+![Read-only tools](https://img.shields.io/badge/13_tools-read--only-5938cc)
 
-**Ten calculators for AI assistants, available through one MCP server.** Calculate take-home pay, compare loans or estimate shipping costs. Get a result with a breakdown, assumptions and a link to the method.
+**Thirteen calculators for AI assistants, available through one MCP server.** Calculate take-home pay, compare loans or estimate shipping costs. Get a result with a breakdown, assumptions and a link to the method.
 
 [Connect your assistant](https://calculatormcp.store/#connect) · [Tool directory](#tool-directory) · [Local setup](#local-setup) · [Troubleshooting](#troubleshooting) · [Server health](https://calculatormcp.store/health)
 
@@ -119,6 +119,9 @@ Choose **Open calculator** for the original web form, **AI prompt** for an edita
 | --- | --- | --- |
 | [`ohio_sales_tax`](https://calculatormcp.store/tools/ohio-sales-tax) | Add tax after quantity, discount and taxable shipping | [Ohio sales tax](https://ohiosalestaxcalculator.com/) |
 | [`ohio_sales_tax_reverse`](https://calculatormcp.store/tools/ohio-sales-tax-reverse) | Extract the tax included in a receipt | [Reverse tax](https://ohiosalestaxcalculator.com/?mode=reverse) |
+| [`west_virginia_paycheck`](https://calculatormcp.store/tools/west-virginia-paycheck) | 2026 single filer with one job | [West Virginia](https://tax.wv.gov/) |
+| [`new_jersey_paycheck`](https://calculatormcp.store/tools/new-jersey-paycheck) | 2026 single filer with one job | [New Jersey](https://www.nj.gov/labor/ea/employer-services/rate-info/) |
+| [`claude_token_cost`](https://calculatormcp.store/tools/claude-token-cost) | Estimate API charges including cache reads and writes | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
 | [`maryland_paycheck`](https://calculatormcp.store/tools/maryland-paycheck) | Estimate 2026 net pay by residence county | [Maryland salary](https://marylandsalarycalculator.com/) |
 | [`kentucky_paycheck`](https://calculatormcp.store/tools/kentucky-paycheck) | Estimate 2026 net pay using a confirmed occupational rate | [Kentucky paycheck](https://kentuckypaycheckcalculator.com/) |
 | [`lease_vs_buy_car`](https://calculatormcp.store/tools/lease-vs-buy-car) | Compare lease and purchase costs, mileage and resale equity | [Lease vs buy](https://leasevsbuycarcalculator.com/) |
@@ -137,7 +140,7 @@ Use synthetic examples when testing. Site referral links include the tool name. 
 
 ## Optional client features
 
-Clients supporting MCP prompts can run `calculator_example` or `compare_scenarios`. The comparison prompt asks the assistant to calculate both cases using matched units. Clients supporting resources can read ten method guides and `calculator://coverage/catalog`. In stdio mode, method references use the local resource URI unless PUBLIC_ORIGIN points at an available site. For tools-only clients, use the same calculators directly and copy a question from the [calculator directory](https://calculatormcp.store/#library).
+Clients supporting MCP prompts can run `calculator_example` or `compare_scenarios`. The comparison prompt asks the assistant to calculate both cases using matched units. Clients supporting resources can read thirteen method guides and `calculator://coverage/catalog`. In stdio mode, method references use the local resource URI unless PUBLIC_ORIGIN points at an available site. For tools-only clients, use the same calculators directly and copy a question from the [calculator directory](https://calculatormcp.store/#library).
 
 Each successful response includes `citation.title`, `citation.url` and `citation.version` for the method. The method URL contains no calculation inputs. Use data sources to verify underlying rates. The AI client decides which links to display.
 
@@ -200,3 +203,13 @@ With the server running, use `npm run smoke -- http://127.0.0.1:8788` to test di
 ## License
 
 The project code is available under the [MIT license](LICENSE). Third-party data, trademarks and linked content remain subject to their respective terms.
+
+## REST for agents and automations
+
+Import the [OpenAPI description](https://calculatormcp.store/openapi.json) or send JSON to `POST /api/<tool>`. The response matches MCP structured content. No key is required.
+
+```sh
+curl https://calculatormcp.store/api/debt_yield -H 'Content-Type: application/json' -d '{"net_operating_income":120000,"loan_amount":1500000}'
+```
+
+The example returns an 8% debt yield. On HTTP 429, wait for `Retry-After` before retrying. See [privacy](https://calculatormcp.store/privacy) for usage reporting.

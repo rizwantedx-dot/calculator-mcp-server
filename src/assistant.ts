@@ -7,6 +7,12 @@ import routes from "./data/boats.json" with { type: "json" };
 import metros from "./data/metros.json" with { type: "json" };
 
 export const questions: Record<string, string> = {
+  west_virginia_paycheck:
+    "Estimate 2026 annual take-home for a single West Virginia resident earning $60,000 with one exemption and 52 weeks of Charleston fees.",
+  new_jersey_paycheck:
+    "Estimate 2026 annual take-home for a single New Jersey private employee earning $60,000 with one personal exemption.",
+  claude_token_cost:
+    "Estimate standard Claude Sonnet 4.6 cost for 10,000 uncached input and 2,000 output tokens.",
   ohio_sales_tax:
     "How much tax was added to $250 in Ohio ZIP 43215 on November 1, 2026?",
   ohio_sales_tax_reverse:
@@ -118,7 +124,8 @@ export function registerAssistant(server: McpServer) {
               districts: Object.keys(ohio),
             },
             payroll: {
-              states: ["Maryland", "Kentucky"],
+              states: ["Maryland", "Kentucky", "West Virginia", "New Jersey"],
+              single_only: ["West Virginia", "New Jersey"],
               years: [2026],
               maximum_annual_wages: 200000,
             },

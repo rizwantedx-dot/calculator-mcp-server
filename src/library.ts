@@ -5,15 +5,22 @@ import { examples } from "./examples.js";
 export const date = "2026-12-15";
 const study = "/research/baltimore-louisville-take-home-pay/";
 export const pay = [
-  [40000, 31462.8, 32157.6],
-  [60000, 45942.8, 47087.6],
-  [100000, 71552.8, 73597.6],
+  [40000, 31462.8, 32157.6, 33120.7],
+  [60000, 45942.8, 47087.6, 48367.9],
+  [100000, 71552.8, 73597.6, 75333.1],
 ];
 export const csv =
-  "gross_usd,baltimore_city_md_net_usd,louisville_ky_net_usd,difference_usd\r\n" +
+  "gross_usd,baltimore_city_md_net_usd,louisville_ky_net_usd,louisville_minus_baltimore_usd,charleston_wv_net_usd,charleston_minus_baltimore_usd\r\n" +
   pay
-    .map(([g, b, l]) =>
-      [g, b.toFixed(2), l.toFixed(2), (l - b).toFixed(2)].join(","),
+    .map(([g, b, l, w]) =>
+      [
+        g,
+        b.toFixed(2),
+        l.toFixed(2),
+        (l - b).toFixed(2),
+        w.toFixed(2),
+        (w - b).toFixed(2),
+      ].join(","),
     )
     .join("\r\n") +
   "\r\n";
@@ -210,17 +217,19 @@ export function library(origin: string) {
   add(
     3,
     study,
-    "One $60,000 salary, two paychecks",
-    "In this 2026 model, annual take-home pay is $47,087.60 in Louisville and $45,942.80 in Baltimore City. The estimated difference is $1,144.80 a year.",
-    ["maryland_paycheck", "kentucky_paycheck"],
-    `<h2 id="results">Compare three salaries</h2><p>Choose a gross salary to see the annual gap. Each point is a separate run of both payroll tools. No values are interpolated.</p>
- <label for="salary">Annual gross pay</label> <select id="salary">${pay.map(([g, b, l]) => `<option data-gap="${usd(l - b)}" data-md="${usd(b)}" data-ky="${usd(l)}" ${g === 60000 ? "selected" : ""}>${usd(g)}</option>`).join("")}</select>
- <div class="finding" aria-live="polite"><strong id="difference">$1,144.80</strong> more in Louisville per year<p>Louisville <b id="ky">$47,087.60</b> · Baltimore City <b id="md">$45,942.80</b></p></div>
- ${table([["Gross", "Baltimore City", "Louisville", "Difference"], ...pay.map(([g, b, l]) => [g, b, l, l - b].map(usd))])}
+    "One $60,000 salary, three paychecks",
+    "In this 2026 model, annual take-home pay is $48,367.90 in Charleston, WV, $47,087.60 in Louisville and $45,942.80 in Baltimore City. The largest difference is $2,425.10 a year.",
+    ["maryland_paycheck", "kentucky_paycheck", "west_virginia_paycheck"],
+    `<h2 id="results">Compare three salaries</h2><p>Choose a gross salary to see the annual gap. Each point is a separate run of all three payroll tools. No values are interpolated.</p>
+ <label for="salary">Annual gross pay</label> <select id="salary">${pay.map(([g, b, l, w]) => `<option data-gap="${usd(w - b)}" data-wv="${usd(w)}" data-md="${usd(b)}" data-ky="${usd(l)}" ${g === 60000 ? "selected" : ""}>${usd(g)}</option>`).join("")}</select>
+ <div class="finding" aria-live="polite"><strong id="difference">$2,425.10</strong> more per year in Charleston than Baltimore City<p>Charleston <b id="wv">$48,367.90</b> · Louisville <b id="ky">$47,087.60</b> · Baltimore City <b id="md">$45,942.80</b></p></div>
+ ${table([["Gross", "Baltimore City", "Louisville", "Charleston", "WV minus MD"], ...pay.map(([g, b, l, w]) => [g, b, l, w, w - b].map(usd))])}
  <a href="/research/paychecks-2026.csv" download>Download the data (CSV) ↓</a>
- <figure class="gaps"><figcaption>Annual take-home difference by salary</figcaption>${pay.map(([g, b, l]) => `<label>${usd(g)} <meter min="0" max="2100" value="${(l - b).toFixed(2)}"></meter> ${usd(l - b)}</label>`).join("")}</figure>
- <h2 id="breakdown">Where the $95.40 monthly gap comes from</h2>
- <p>Both runs subtract $5,020 in federal withholding, $3,720 in Social Security and $870 in Medicare. That leaves $50,390 before state and local withholding. The monthly difference is the annual difference divided by twelve.</p>
+ <figure class="gaps"><figcaption>Charleston minus Baltimore City by salary</figcaption>${pay.map(([g, b, l, w]) => `<label>${usd(g)} <meter min="0" max="4000" value="${(w - b).toFixed(2)}"></meter> ${usd(w - b)}</label>`).join("")}</figure>
+ <h2>What explains the $2,425.10 gap?</h2><p>In Charleston, one $2,000 exemption leaves $58,000 of taxable income. State tax is $1,866.10 and the city service fee is $3 for each of 52 applicable weeks. Baltimore City local tax exceeds that $156 fee by $1,655.20, about 68% of the gap. The remaining $769.90 comes from state tax. These cases use different state exemption rules and compare specific workers, not equivalent tax elections.</p>
+ <h3>Charleston inputs</h3>${code(JSON.stringify(examples.west_virginia_paycheck, null, 2), "Copy WV inputs")}
+ <h2 id="breakdown">Louisville versus Baltimore City · $95.40 a month</h2>
+ <p>All three runs subtract $5,020 in federal withholding, $3,720 in Social Security and $870 in Medicare. That leaves $50,390 before state and local withholding. The monthly difference is the annual difference divided by twelve.</p>
  ${table([
    ["At $60,000", "Baltimore City", "Louisville", "Difference"],
    ["State", "$2,636.00", "$1,982.40", "$653.60"],
@@ -229,10 +238,10 @@ export function library(origin: string) {
  ])}
  <p>The state component accounts for about 57% of this two-city gap. The local calculations use different bases. The Baltimore City model applies 3.2% to $56,600 after a $3,400 deduction. The Louisville scenario applies an assumed 2.20% occupational rate to the full $60,000.</p>
  <h2 id="method">How to reproduce the estimates</h2><p>Use a single filer with one job, no other income, no credits, no elective deductions and no extra withholding. The Maryland case uses zero allowances and no FAMLI contribution. The Kentucky case assumes a Louisville resident working in Jefferson County. Confirm your occupational rate with payroll before applying this scenario.</p>
- <p>These are annualized withholding estimates for tax year 2026, not final tax bills or a cost-of-living comparison. The model omits benefits and differences in housing costs. Both estimates use the same gross wages. Change gross_pay to 40000 or 100000 to reproduce the other rows.</p>
+ <p>These are annualized withholding estimates for tax year 2026, not final tax bills or a cost-of-living comparison. The model omits benefits and differences in housing costs. All three estimates use the same gross wages. Change gross_pay to 40000 or 100000 to reproduce the other rows.</p>
  ${[true, false].map((md) => `<h3>${tool(md ? "maryland_paycheck" : "kentucky_paycheck")}</h3>${code(JSON.stringify(payroll(md, 60000), null, 2), "Copy inputs")}`).join("")}
- <h2>Sources and citation</h2><p>See the linked tool pages for payroll sources and formulas. The local Kentucky rate is a scenario input. The study compares two specific cases and cannot establish a statewide average.</p>
- ${code("Calculator MCP. One $60,000 salary, two paychecks. 15 December 2026. " + origin + study, "Copy citation")}`,
+ <h2>Sources and citation</h2><p>See the linked tool pages for payroll sources and formulas. The local Kentucky rate is a scenario input. The study compares three specific cases and cannot establish a statewide average.</p>
+ ${code("Calculator MCP. One $60,000 salary, three paychecks. 15 December 2026. " + origin + study, "Copy citation")}`,
   );
   add(
     3,
@@ -414,7 +423,7 @@ export function library(origin: string) {
     "Reproducible studies with calculation inputs, effective dates and downloadable data.",
     hub +
       card(posts[3]) +
-      '<h2>How we check a study</h2><p>We run the published inputs through both tools, compare the annual results to the table and check the differences before release. A passing check means the model reproduces the published result. Tax authorities remain the source for current rules.</p><a href="/research/paychecks-2026.csv">Download the payroll dataset ↓</a>',
+      '<h2>How we check a study</h2><p>We run the published inputs through all three tools, compare the annual results to the table and check the differences before release. A passing check means the model reproduces the published result. Tax authorities remain the source for current rules.</p><a href="/research/paychecks-2026.csv">Download the payroll dataset ↓</a>',
   );
   for (const post of posts) {
     const { path, title, desc, group, keys, steps } = post;
@@ -451,8 +460,11 @@ export function library(origin: string) {
   page(
     "/agents/",
     "Calculator MCP for AI agents",
-    "Discover ten read-only tools, validate a request and return a result with its assumptions and source links.",
+    "Discover thirteen read-only tools, validate a request and return a result with its assumptions and source links.",
     `<p><a href="/agents.json">JSON catalog ↗</a> · <a href="/llms.txt">Plain text index ↗</a> · <a href="/coverage.json">Supported locations and dates ↗</a></p>
+ <h2 id="rest">REST for n8n, Make and custom agents</h2><p>Import the <a href="/openapi.json">OpenAPI 3.1 specification</a> or use an HTTP request action. Choose POST, no authentication and a JSON body. Replace the tool name in the path to choose another calculation. Send only the arguments, without a JSON-RPC wrapper.</p>
+ ${code("curl -X POST " + origin + "/api/debt_yield -H 'Content-Type: application/json' -d '" + JSON.stringify(examples.debt_yield) + "'", "Copy curl")}
+ <p>Read <code>result.debt_yield_percent</code> for 8 and <code>citation.url</code> for the method. For an invalid input, read the 400 response message before retrying. For 429, wait the number of seconds in Retry-After. The MCP and REST interfaces share one quota.</p>
  <h2>Connect once</h2><p>Use a Streamable HTTP MCP client. Initialize the session, send the initialized notification and request <code>tools/list</code>. Use the returned input schemas as the source of truth. A browser GET on the server URL returns 405.</p>${connect}
  <h2>Try the Node.js client</h2><p>In an empty folder with Node.js 24, save the <a href="/agent-example.js" download="agent.mjs">example client ↓</a> as <code>agent.mjs</code>. The SDK handles initialization. The script checks for the tool, verifies the expected 8% result and prints the source link.</p>${code("npm install @modelcontextprotocol/sdk@1\nnode agent.mjs", "Copy commands")}<details><summary>View the example client</summary>${code(readFileSync(new URL("../public/agent-example.js", import.meta.url), "utf8"), "Copy JavaScript")}</details>
  <h2>Run a known calculation</h2><p>After initialization send this JSON-RPC message with your SDK. Expect <code>structuredContent.result.debt_yield_percent</code> to equal 8.</p>

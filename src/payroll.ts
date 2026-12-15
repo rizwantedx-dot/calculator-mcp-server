@@ -1,7 +1,7 @@
 import payroll from "./data/payroll.json" with { type: "json" };
 import { fresh } from "./coverage.js";
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Calculators } from "./tools.js";
 import { Decimal as D } from "decimal.js";
 import {
   common,
@@ -12,14 +12,14 @@ import {
   today,
 } from "./envelope.js";
 
-const frequency = {
+export const frequency = {
   weekly: 52,
   biweekly: 26,
   semimonthly: 24,
   monthly: 12,
   annual: 1,
 };
-const status = {
+export const status = {
   single: [16100, 12400, 50400, 105700],
   married_joint: [32200, 24800, 100800, 211400],
   head_of_household: [24150, 17700, 67450, 105700],
@@ -32,12 +32,12 @@ const counties: Record<string, number> = {
 const mdUrl =
   "https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf";
 const kyUrl = "https://revenue.ky.gov/Forms/2026%20Withholding%20Formula.pdf";
-const federal = [
+export const federal = [
   "https://www.irs.gov/instructions/i1040c",
   "https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers",
   "https://www.irs.gov/instructions/i1040sh",
 ];
-function tax(base: D, ends: number[], rates: number[]) {
+export function tax(base: D, ends: number[], rates: number[]) {
   let total = new D(0),
     start = 0;
   for (const [i, rate] of rates.entries()) {
@@ -335,7 +335,7 @@ function paycheck(x: z.infer<typeof md> | z.infer<typeof ky>) {
   }));
   return result;
 }
-export function registerPayroll(server: McpServer) {
+export function registerPayroll(server: Calculators) {
   server.registerTool(
     "maryland_paycheck",
     {

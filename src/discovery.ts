@@ -71,6 +71,56 @@ export function discovery(app: Express, origin: string) {
     }),
   );
   let catalog: ReturnType<typeof describe> | undefined;
+  app.get("/openapi.json", async (_, res) => {
+    try {
+      catalog ??= describe(origin);
+      const { tools } = await catalog;
+      const paths = Object.fromEntries(
+        tools.map((t) => [
+          "/api/" + t.name,
+          {
+            post: {
+              operationId: t.name,
+              summary: t.title,
+              description: t.description,
+              requestBody: {
+                required: true,
+                content: {
+                  "application/json": {
+                    schema: t.inputSchema,
+                    example: t.example.params.arguments,
+                  },
+                },
+              },
+              responses: {
+                "200": {
+                  description: "Calculation, assumptions and citation",
+                  content: { "application/json": { schema: t.outputSchema } },
+                },
+                "400": {
+                  description:
+                    "Invalid input. Check the message for an example.",
+                },
+                "429": {
+                  description: "Request limit reached",
+                  headers: { "Retry-After": { schema: { type: "integer" } } },
+                },
+              },
+            },
+          },
+        ]),
+      );
+      res.json({
+        openapi: "3.1.0",
+        info: { title: "Calculator MCP REST API", version },
+        servers: [{ url: origin }],
+        paths,
+      });
+    } catch (e) {
+      catalog = undefined;
+      throw e;
+    }
+  });
   app.get("/agents.json", async (_, res) => {
     try {
       catalog ??= describe(origin);
@@ -87,7 +137,7 @@ export function discovery(app: Express, origin: string) {
         [
           "# Calculator MCP",
           "",
-          "> Ten read-only calculators. No account or API key. Use an MCP client over Streamable HTTP at " +
+          "> Thirteen read-only calculators. No account or API key. Use an MCP client over Streamable HTTP at " +
             origin +
             "/mcp. Initialize before calling tools. Never send personal identifiers.",
           "",
@@ -99,6 +149,9 @@ export function discovery(app: Express, origin: string) {
           "- [Registry manifest](" + origin + "/server.json)",
           "- [Server card](" + origin + "/.well-known/mcp/server-card.json)",
           "## Start here",
+          "- [REST API](" +
+            origin +
+            "/openapi.json). POST JSON arguments directly to /api/{tool_name} without an MCP session.",
           "- [Agent quick start](" + origin + "/agents/)",
           "- [Tool schemas and example JSON-RPC calls](" +
             origin +

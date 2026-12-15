@@ -1,3 +1,5 @@
+import { registerAdditions } from "./additions.js";
+import { Calculators } from "./tools.js";
 import { fresh, metroLabel } from "./coverage.js";
 import { registerAssistant } from "./assistant.js";
 import { brand, version, publicOrigin } from "./catalog.js";
@@ -18,7 +20,7 @@ import { registerPayroll } from "./payroll.js";
 import metros from "./data/metros.json" with { type: "json" };
 const n = z.number();
 const dimension = n.min(0.01).max(100000);
-export function makeServer() {
+export function makeServer(report?: (name: string, status: string) => void) {
   const server = new McpServer(
     {
       name: "calculator-mcp",
@@ -34,6 +36,12 @@ export function makeServer() {
         "Use details already given. Ask one short question for missing essentials together. Never guess a tax location, rate or boat profile. USD amounts are numbers without symbols. Percentages use 5 for 5%. Lead with the summary, then explain relevant assumptions. Cite the method and underlying rate source when useful. For comparisons run the same tool once per scenario with matching units.",
     },
   );
+  registerAssistant(server);
+  calculators.bind(server, report);
+  return server;
+}
+function createCalculators() {
+  const server = new Calculators();
   server.registerTool(
     "debt_yield",
     {
@@ -349,8 +357,11 @@ export function makeServer() {
       );
     },
   );
-  registerAssistant(server);
+
   registerExtra(server);
   registerPayroll(server);
+  registerAdditions(server);
   return server;
 }
+
+export const calculators = createCalculators();

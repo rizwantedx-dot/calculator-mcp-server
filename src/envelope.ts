@@ -61,7 +61,7 @@ export function answer(
     "https://" +
     site +
     (tool === "ohio_sales_tax_reverse" ? "?mode=reverse&" : "?") +
-    "utm_source=mcp&utm_medium=ai_tool&utm_campaign=" +
+    "utm_source=calculator-mcp&utm_medium=mcp&utm_campaign=" +
     tool;
   const breakdown = Object.entries(result).flatMap(([key, value]) => {
     if (typeof value !== "number") return [];
@@ -98,7 +98,9 @@ export function answer(
       label +
       ": " +
       (unit.startsWith("USD")
-        ? usd.format(value) + unit.slice(3)
+        ? (tool === "claude_token_cost"
+            ? "$" + value.toFixed(9).replace(/0+$/, "").replace(/\.$/, "")
+            : usd.format(value)) + unit.slice(3)
         : value + unit),
   );
   const sources = data ? [data.url, ...(data.other ?? [])] : [];

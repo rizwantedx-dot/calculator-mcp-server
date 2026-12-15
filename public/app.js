@@ -10,6 +10,9 @@ el("endpoint").textContent = endpoint;
 el("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(endpoint);
+    document.dispatchEvent(
+      new CustomEvent("calculator-copy", { detail: { action: "copy_url" } }),
+    );
     el("copy").textContent = "Copied ✓";
     setTimeout(() => (el("copy").textContent = "Copy URL"), 2000);
   } catch {
@@ -88,7 +91,7 @@ function select(tool, initial = false) {
   for (const b of el("tools").children)
     b.setAttribute("aria-pressed", String(b.textContent === tool.title));
   el("title").textContent = tool.title;
-  el("detail").textContent = tool.description;
+  el("detail").textContent = tool.description.split(" Example: {")[0];
   const box = el("inputs");
   box.replaceChildren();
   const example = examples[tool.name];
@@ -313,6 +316,9 @@ if (form)
         ohio_sales_tax: () => usd(v.total) + " total",
         ohio_sales_tax_reverse: () => usd(v.pre_tax_amount) + " before tax",
         maryland_paycheck: () => usd(v.net_per_period) + " take-home",
+        west_virginia_paycheck: () => usd(v.net_per_period) + " take-home",
+        new_jersey_paycheck: () => usd(v.net_per_period) + " take-home",
+        claude_token_cost: () => "$" + v.total_cost + " API cost",
         kentucky_paycheck: () => usd(v.net_per_period) + " take-home",
         boat_shipping_estimate: () =>
           usd(v.estimate_low) + " – " + usd(v.estimate_high),
@@ -426,6 +432,11 @@ for (const [id, config] of Object.entries({
   button.onclick = async () => {
     try {
       await navigator.clipboard.writeText(text);
+      document.dispatchEvent(
+        new CustomEvent("calculator-copy", {
+          detail: { action: "copy_config" },
+        }),
+      );
       button.textContent = "Copied ✓";
     } catch {
       button.textContent = "Select the text above to copy";
@@ -445,6 +456,11 @@ if (form) {
   el("copyquestion").onclick = async () => {
     try {
       await navigator.clipboard.writeText(el("question").textContent);
+      document.dispatchEvent(
+        new CustomEvent("calculator-copy", {
+          detail: { action: "copy_prompt" },
+        }),
+      );
       el("copyquestion").textContent = "Copied ✓";
     } catch {
       el("copyquestion").textContent = "Select the example above to copy";
@@ -463,12 +479,22 @@ el("check-connection").onclick = async () => {
     });
     if (
       sample.structuredContent?.result?.debt_yield_percent !== 8 ||
-      tools.length !== 10
+      tools.length !== Object.keys(examples).length
     )
       throw Error("Unexpected result. Refresh the page and try again.");
     output.textContent =
-      "Server ready. All 10 tools found. Sample debt yield verified at 8%. Check your AI client separately.";
+      "Server ready. All 13 tools found. Sample debt yield verified at 8%. Check your AI client separately.";
+    window.dispatchEvent(
+      new CustomEvent("calculator-event", {
+        detail: { action: "server_ready" },
+      }),
+    );
   } catch (err) {
+    window.dispatchEvent(
+      new CustomEvent("calculator-event", {
+        detail: { action: "server_error" },
+      }),
+    );
     output.textContent = err.message;
   } finally {
     el("check-connection").disabled = false;
@@ -528,6 +554,9 @@ for (const card of cards) {
 el("copy-sample").onclick = async () => {
   try {
     await navigator.clipboard.writeText(el("sample").textContent);
+    document.dispatchEvent(
+      new CustomEvent("calculator-copy", { detail: { action: "copy_prompt" } }),
+    );
     el("copy-sample").textContent = "Copied ✓";
   } catch {
     el("copy-sample").textContent = "Select the text above to copy";
@@ -579,6 +608,11 @@ el("try-prompt").onclick = async () => {
     "Use Calculator MCP to calculate debt yield for $120,000 in annual net operating income and a $1.5 million loan. Show the formula.";
   try {
     await navigator.clipboard.writeText(text);
+    document.dispatchEvent(
+      new CustomEvent("calculator-copy", {
+        detail: { action: "copy_prompt", label: "debt_yield" },
+      }),
+    );
     el("check-result").textContent =
       "Copied. Paste into a new chat and check for a Calculator MCP tool call and an 8% result.";
   } catch {

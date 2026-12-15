@@ -29,12 +29,12 @@ try {
   const { tools } = await client.listTools();
   const prompts = await client.listPrompts();
   assert.ok(prompts.prompts.some((p) => p.name === "compare_scenarios"));
-  assert.equal((await client.listResources()).resources.length, 11);
+  assert.equal((await client.listResources()).resources.length, 14);
   const guide = await client.readResource({
     uri: canonical + "/tools/debt-yield",
   });
   assert.match(guide.contents[0].text, /annual net operating income/);
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 13);
   for (const tool of tools) {
     const path = "/tools/" + tool.name.replaceAll("_", "-");
     assert.ok(
@@ -58,7 +58,7 @@ try {
   );
   assert.ok(r.content[0].text.includes(r.structuredContent.citation.url));
   console.log(
-    "Verified health, homepage, policies, sitemap, ten methods, MCP discovery, sample calculation and citation at " +
+    "Verified health, homepage, policies, sitemap, thirteen methods, MCP discovery, sample calculation and citation at " +
       base,
   );
 } finally {

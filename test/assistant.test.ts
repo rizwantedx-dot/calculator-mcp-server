@@ -16,14 +16,14 @@ test("standalone local client works with no port, HTTP server or public domain",
   try {
     await client.connect(transport);
     const tools = await client.listTools();
-    expect(tools.tools).toHaveLength(10);
+    expect(tools.tools).toHaveLength(13);
     const prompts = await client.listPrompts();
     expect(prompts.prompts.map((p) => p.name)).toEqual([
       "calculator_example",
       "compare_scenarios",
     ]);
     const resources = await client.listResources();
-    expect(resources.resources).toHaveLength(11);
+    expect(resources.resources).toHaveLength(14);
     for (const tool of tools.tools) {
       const example = await client.getPrompt({
         name: "calculator_example",

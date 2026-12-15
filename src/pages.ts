@@ -1,3 +1,4 @@
+import { calculatorForm, install } from "./widgets.js";
 import { library, csv } from "./library.js";
 import { discovery } from "./discovery.js";
 import { examples } from "./examples.js";
@@ -97,9 +98,24 @@ export function pages(app: Express) {
       "@context": "https://schema.org",
       "@graph": graph,
     }).replaceAll("<", "\\u003c");
-    return `<link rel="alternate" type="application/json" title="Calculator MCP tool catalog" href="/agents.json"><link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Calculator MCP"><meta property="og:title" content="${escape(title)}"><meta property="og:url" content="${url}"><meta property="og:description" content="${escape(desc)}"><meta property="og:image" content="${origin}/share.png"><meta property="og:image:alt" content="Calculator MCP — ten calculators for AI assistants"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${json}</script>`;
+    return `<script defer src="/metrics.js"></script><link rel="alternate" type="application/json" title="Calculator MCP tool catalog" href="/agents.json"><link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Calculator MCP"><meta property="og:title" content="${escape(title)}"><meta property="og:url" content="${url}"><meta property="og:description" content="${escape(desc)}"><meta property="og:image" content="${origin}/share.png"><meta property="og:image:alt" content="Calculator MCP — thirteen calculators for AI assistants"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${json}</script>`;
   };
   const tools: Record<string, [string, string, string]> = {
+    west_virginia_paycheck: [
+      "Paychecks",
+      "wvpaycheckcalculator.com",
+      "Estimate single-filer pay with Charleston service fees.",
+    ],
+    new_jersey_paycheck: [
+      "Paychecks",
+      "calculatormcp.store/tools/new-jersey-paycheck",
+      "Estimate pay with New Jersey worker contributions.",
+    ],
+    claude_token_cost: [
+      "Developer",
+      "calculatormcp.store/tools/claude-token-cost",
+      "Price Claude API input, output and cached tokens.",
+    ],
     ohio_sales_tax: [
       "Tax",
       "ohiosalestaxcalculator.com",
@@ -152,7 +168,9 @@ export function pages(app: Express) {
     ],
   };
   const link = (key: string) => {
-    const url = new URL("https://" + tools[key][1] + "/");
+    const url = new URL(
+      "https://" + tools[key][1] + (tools[key][1].includes("/") ? "" : "/"),
+    );
     if (key === "ohio_sales_tax_reverse")
       url.searchParams.set("mode", "reverse");
     url.searchParams.set("utm_source", "calculator_mcp");
@@ -161,6 +179,7 @@ export function pages(app: Express) {
     return escape(url.href);
   };
   const icons: Record<string, string> = {
+    Developer: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
     Tax: "M4 20 20 4 M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
     Paychecks: "M3 6h18v13H3z M6 10h5 M6 14h3 M16 10v5 M14 12h4",
     Finance: "M3 19V5 M3 19h18 M6 14l5-5 4 3 6-8 M16 4h5v5",
@@ -169,6 +188,9 @@ export function pages(app: Express) {
       "M4 16H2V6h12v10H9 M14 9h4l4 4v3h-2 M14 16h1 M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M20 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
   };
   const keywords: Record<string, string> = {
+    west_virginia_paycheck: "WV Charleston payroll",
+    new_jersey_paycheck: "NJ pay payroll",
+    claude_token_cost: "Anthropic AI price API cost",
     ohio_sales_tax: "OH purchase checkout discount quantity",
     ohio_sales_tax_reverse: "OH reverse tax included receipt",
     maryland_paycheck: "MD salary payroll hourly wages",
@@ -183,11 +205,12 @@ export function pages(app: Express) {
   const cards = Object.entries(tools)
     .map(
       ([key, [group, site, desc]]) =>
-        `<article id="${key}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${site.replace(/^www\./, "")}</small><div class="row"><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Open calculator ↗</a><button data-example="${escape(questions[key])}">AI prompt</button><a href="${toolPath(key)}">Method</a></div></article>`,
+        `<article id="${key}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${new URL("https://" + site).hostname.replace(/^www\./, "")}</small><div class="row"><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Open calculator ↗</a><button data-example="${escape(questions[key])}">AI prompt</button><a href="${toolPath(key)}">Method</a></div></article>`,
     )
     .join("");
   const render = (playground: string) =>
     index
+      .replace("<!--version-->", version)
       .replace("<!--samples-->", JSON.stringify(examples))
       .replace("<!--navigation-->", navigation)
       .replace("<!--endpoint-->", origin + "/mcp")
@@ -216,8 +239,8 @@ export function pages(app: Express) {
         "<!--metadata-->",
         meta(
           "/",
-          "Calculator MCP Server | 10 Calculators for AI Assistants",
-          "Connect Calculator MCP to ChatGPT, Claude, Codex and other AI assistants. Get ten tools for US taxes, payroll, loans, property and shipping. No API key required.",
+          "Calculator MCP Server | 13 Calculators for AI Assistants",
+          "Connect Calculator MCP to ChatGPT, Claude, Codex and other AI assistants. Get thirteen tools for US taxes, payroll, loans, property and shipping. No API key required.",
         ),
       );
   const home = render("");
@@ -251,11 +274,12 @@ export function pages(app: Express) {
   for (const [key, [title, method, example, limits, ...urls]] of Object.entries(
     guides,
   )) {
+    const inline = key === "new_jersey_paycheck" || key === "claude_token_cost";
     page(
       toolPath(key),
       title,
       method,
-      `<section><h2>Worked example</h2><p>${escape(example)}</p><a href="${link(key)}">Open full calculator ↗</a> · <a href="/#${key}">Find in directory</a></section><h2>Try this in your AI assistant</h2><blockquote>${escape(questions[key])}</blockquote><a href="/#connect">Connect Calculator MCP →</a><h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><h2>Related calculators</h2><ul>${Object.keys(
+      `${calculatorForm(key)}<section><h2>Worked example</h2><p>${escape(example)}</p>${inline ? "" : `<a href="${link(key)}">Open full calculator ↗</a>`} · <a href="/#${key}">Find in directory</a></section><h2>Try this in your AI assistant</h2><blockquote>${escape(questions[key])}</blockquote><a href="/#connect">Connect Calculator MCP →</a>${install(origin)}<h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><h2>Related calculators</h2><ul>${Object.keys(
         tools,
       )
         .filter((k) => k !== key && tools[k][0] === tools[key][0])
@@ -265,14 +289,20 @@ export function pages(app: Express) {
         )
         .join(
           "",
-        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December 14, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
+        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December ${["west_virginia_paycheck", "new_jersey_paycheck", "claude_token_cost"].includes(key) ? 15 : 14}, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
     );
   }
+  page(
+    "/changelog/",
+    "Calculator MCP changelog",
+    "Release history, compatibility notes and calculation coverage.",
+    `<h2>0.7.0 · 15 December 2026</h2><p>Added West Virginia and New Jersey single-filer estimates, Claude API token costs, REST and OpenAPI access, worked examples and installation shortcuts. The original ten tools retain their inputs and calculation rules. Referral tags have changed. See <a href="/privacy">usage logging</a>.</p><p><a href="/agents/">Agent quick start</a> · <a href="/openapi.json">OpenAPI</a></p><h2>0.6.0 · 14 December 2026</h2><p>Ten calculators using Streamable HTTP and local stdio, with method references, data sources and example prompts.</p>`,
+  );
   page(
     "/privacy",
     "Privacy",
     "Calculator MCP processes the numbers and locations you submit to calculate a result.",
-    "<p>The application does not save calculation inputs or results. It uses temporary IP counters to limit requests and stores daily totals. Hosting providers may process IP addresses and request metadata in their own logs.</p><p>Do not submit names, account numbers or exact street addresses. Your AI client may store conversations. External calculator links include the tool name for attribution. Their own policies apply.</p>",
+    '<p>The application does not save calculation inputs or results. It uses temporary IP counters to limit requests and keeps up to 90 days of tool activity (UTC time, calculator, channel, client software and version, outcome) and daily website counts (page, action, selection and screen size category). We skip website statistics when Global Privacy Control or Do Not Track is enabled. Optional Google Analytics uses cookies to measure visits and interactions. We exclude calculator fields, prompts and search text.</p><button id="change-analytics">Analytics preferences</button><p> Hosting providers may process IP addresses and request metadata in their own logs.</p><p>Do not submit names, account numbers or exact street addresses. Your AI client may store conversations. External calculator links include the tool name for attribution. Their own policies apply.</p>',
   );
   page(
     "/terms",
@@ -300,4 +330,5 @@ export function pages(app: Express) {
           "</urlset>",
       ),
   );
+  return paths;
 }

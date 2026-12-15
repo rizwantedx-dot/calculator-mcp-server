@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.rizwantedx-dot/calculator-mcp-server",
   "title": "Calculator MCP",
-  "description": "Ten calculators for US taxes, paychecks, loans, property, roofing, car costs and boat shipping.",
+  "description": "13 calculators for US tax, payroll, property, loans, roofing, cars, boat shipping and Claude costs.",
   "repository": {
     "url": "https://github.com/rizwantedx-dot/calculator-mcp-server",
     "source": "github"
   },
   "websiteUrl": "https://calculatormcp.store/",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "remotes": [
     {
       "type": "streamable-http",

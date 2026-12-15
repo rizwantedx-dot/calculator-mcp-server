@@ -1,6 +1,7 @@
+import { newSources } from "./sources.js";
 import { ohioRange, fresh, metroLabel, routes } from "./coverage.js";
 export const brand = "Calculator MCP";
-export const version = "0.6.0";
+export const version = "0.7.0";
 export const production = process.env.NODE_ENV === "production";
 export const host = process.env.HOST || (production ? "0.0.0.0" : "127.0.0.1");
 export function publicOrigin() {
@@ -31,6 +32,29 @@ export const guides: Record<
   string,
   [string, string, string, string, ...string[]]
 > = {
+  west_virginia_paycheck: [
+    "West Virginia paycheck",
+    "Subtract estimated annual federal, Social Security, Medicare, West Virginia and applicable Charleston fees from gross wages. Divide by equal pay periods.",
+    "In 2026 a single worker earning $60,000 with one $2,000 exemption pays $1,866.10 in modeled state tax and $156 for 52 Charleston weeks. Estimated annual net is $48,367.90.",
+    "Single full-year residents earning $20,000–$200,000 in one job. Confirm exemptions and applicable weeks. Other local fees, credits and benefits excluded.",
+    ...newSources.west_virginia_paycheck,
+    irs,
+  ],
+  new_jersey_paycheck: [
+    "New Jersey paycheck",
+    "Estimate annual tax under Table A and deduct regular employee contributions for unemployment, workforce funds, disability and family leave.",
+    "At $60,000 in 2026 with one $1,000 exemption, state tax is $1,767.25. Worker contributions total $442.40. Annual take-home is $48,180.35.",
+    "Single full-year residents with one private job and $20,000–$200,000 annual gross. No special plans or tax credits. Actual withholding varies.",
+    ...newSources.new_jersey_paycheck,
+    irs,
+  ],
+  claude_token_cost: [
+    "Claude token cost",
+    "Multiply each token category by its standard Claude API rate per million and sum the dollar costs.",
+    "On 15 December 2026, Sonnet 4.6 at $3 input and $15 output per million costs $0.06 for 10,000 uncached input and 2,000 output tokens.",
+    "Use disjoint input, output, cache writes and cache hits. Standard pricing only. Excludes tool fees, batch pricing, region premiums and subscriptions.",
+    ...newSources.claude_token_cost,
+  ],
   ohio_sales_tax: [
     "Ohio sales tax",
     "Multiply the unit price by quantity, subtract any seller discount and add taxable shipping. Multiply by the county and transit rate, round to cents, then add the tax.",

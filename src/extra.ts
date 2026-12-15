@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Decimal as D } from "decimal.js";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Calculators } from "./tools.js";
 import ohio from "./data/ohio.json" with { type: "json" };
 import {
   periods,
@@ -381,7 +381,7 @@ const profiles = [
   "30 ft sailboat, mast down, 10.5 ft beam",
   "40 ft cabin cruiser, 13.5 ft beam",
 ];
-export function registerExtra(server: McpServer) {
+export function registerExtra(server: Calculators) {
   const details = {
     county: z.string(),
     rate_percent: n,

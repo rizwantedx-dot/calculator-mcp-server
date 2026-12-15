@@ -11,13 +11,49 @@ const base = "http://127.0.0.1:" + port;
 // Use the fixture's exact origin during this isolated test.
 const browser = await chromium.launch({ channel: "chrome" });
 try {
+  const check = await browser.newPage();
+  const hits = [];
+  let requests = 0;
+  const domain = "https://calculatormcp.store";
+  await check.route("**/*", async (route) => {
+    const u = new URL(route.request().url());
+    if (u.origin !== domain) {
+      if (u.hostname === "www.googletagmanager.com") requests++;
+      return route.fulfill({ contentType: "application/javascript", body: "" });
+    }
+    if (u.pathname === "/events") {
+      hits.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({
+      response: await check.request.get(base + u.pathname),
+    });
+  });
+  await check.goto(domain + "/?private=secret123");
+  await check.getByText("Decline", { exact: true }).click({ timeout: 3000 });
+  assert.equal(requests, 0);
+  await check.goto(domain + "/privacy");
+  await check.locator("#change-analytics").click({ timeout: 3000 });
+  await check.getByText("Allow", { exact: true }).click({ timeout: 3000 });
+  await check.goto(domain + "/?private=secret123");
+  await check.locator("#search").fill("secret123");
+  await check.waitForTimeout(850);
+  assert.ok(requests > 0);
+  assert.ok(hits.some((x) => x.event === "search_empty"));
+  assert.ok(!JSON.stringify(hits).includes("secret123"));
+  assert.ok(
+    !(await check.evaluate(() => JSON.stringify(window.dataLayer))).includes(
+      "secret123",
+    ),
+  );
+  await check.close();
   const page = await browser.newPage();
   page.setDefaultTimeout(3000);
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(base);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  assert.equal(await page.locator("article").count(), 10);
+  assert.equal(await page.locator("article").count(), 13);
   assert.equal(await page.locator("form").count(), 0);
   await page.locator("#search").fill("DSCR");
   assert.equal(
@@ -114,7 +150,7 @@ try {
       await page.selectOption("#salary", { index: 2 });
       assert.equal(
         await page.locator("#difference").textContent(),
-        "$2,044.80",
+        "$3,780.30",
       );
     }
     if (path === "/agents/") {
@@ -140,8 +176,8 @@ try {
     ].url,
     base + "/mcp",
   );
-  assert.equal(await page.locator(".methods a").count(), 10);
-  assert.equal(await page.locator("#prompt-tool option").count(), 10);
+  assert.equal(await page.locator(".methods a").count(), 13);
+  assert.equal(await page.locator("#prompt-tool option").count(), 13);
   assert.equal(
     JSON.parse(await page.locator("#agyconfig").textContent()).mcpServers[
       "calculator-mcp"
@@ -164,7 +200,7 @@ try {
   assert.equal(await page.locator("#inputs input[name^='loan.']").count(), 6);
   await page.getByRole("button", { name: "Remove last loan" }).click();
   assert.equal(await page.locator("#inputs input[name^='loan.']").count(), 4);
-  assert.equal(await page.locator("nav button").count(), 10);
+  assert.equal(await page.locator("nav button").count(), 13);
   await page
     .getByRole("button", { name: "Ohio Sales Tax", exact: true })
     .click();
