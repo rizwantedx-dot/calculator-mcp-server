@@ -261,35 +261,47 @@ export function pages(app: Express) {
     page(item.path, item.title, item.desc, item.body);
   function page(path: string, title: string, desc: string, body: string) {
     paths.push(path);
-    const full =
-      title +
-      (path.startsWith("/tools/") ? " calculator and formula" : "") +
-      " | " +
-      brand;
+    const full = title + " | " + brand;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(full)}</title><meta name="description" content="${escape(desc)}">${meta(path, full, desc)}<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><script src="/reading.js" defer></script></head><body>${navigation}<main class="guide editorial"><div class="crumb"><a href="/">Calculator MCP</a> / ${escape(title)}</div><h1>${escape(title)}</h1><p>${escape(desc)}</p>${body}<footer><a href="/#methods">All methods</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></main></body></html>`;
     app.get(path, (req, res) =>
       req.path !== path ? res.redirect(301, path) : res.type("html").send(html),
     );
   }
+  const searchTitles: Record<string, string> = {
+    west_virginia_paycheck: "West Virginia Paycheck Calculator 2026",
+    new_jersey_paycheck: "New Jersey Paycheck Calculator 2026",
+    maryland_paycheck: "Maryland Paycheck Calculator by County 2026",
+    kentucky_paycheck: "Kentucky Paycheck Calculator 2026",
+    ohio_sales_tax: "Ohio Sales Tax Calculator by ZIP or County",
+    ohio_sales_tax_reverse: "Reverse Ohio Sales Tax Calculator",
+    lease_vs_buy_car: "Lease vs. Buy Car Calculator",
+    boat_shipping_estimate: "Boat Shipping Cost Calculator",
+    roof_square_footage: "Roof Square Footage and Shingle Calculator",
+    square_foot_price: "Price per Square Foot Calculator",
+    debt_yield: "Debt Yield Calculator and Formula",
+    blended_rate: "Blended Interest Rate Calculator",
+    claude_token_cost: "Claude API Token Cost Calculator",
+  };
   for (const [key, [title, method, example, limits, ...urls]] of Object.entries(
     guides,
   )) {
     const inline = key === "new_jersey_paycheck" || key === "claude_token_cost";
     page(
       toolPath(key),
-      title,
-      method,
-      `${calculatorForm(key)}<section><h2>Worked example</h2><p>${escape(example)}</p>${inline ? "" : `<a href="${link(key)}">Open full calculator ↗</a>`} · <a href="/#${key}">Find in directory</a></section><h2>Try this in your AI assistant</h2><blockquote>${escape(questions[key])}</blockquote><a href="/#connect">Connect Calculator MCP →</a>${install(origin)}<h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><h2>Related calculators</h2><ul>${Object.keys(
-        tools,
-      )
-        .filter((k) => k !== key && tools[k][0] === tools[key][0])
-        .map(
-          (k) =>
-            `<li><a href="${toolPath(k)}">${escape(guides[k][0])}</a></li>`,
-        )
-        .join(
-          "",
-        )}</ul><p>Calculator MCP · Method v${version} · Reviewed December ${["west_virginia_paycheck", "new_jersey_paycheck", "claude_token_cost"].includes(key) ? 15 : 14}, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
+      searchTitles[key] ?? title,
+      tools[key][2] +
+        " See the formula, a worked example and a prompt for your AI assistant.",
+      `${calculatorForm(key)}<h2>How it works</h2><p>${escape(method)}</p><section><h2>Worked example</h2><p>${escape(example)}</p>${inline ? "" : `<a href="${link(key)}">Open full calculator ↗</a>`} · <a href="/#${key}">Find in directory</a></section><h2>Try this in your AI assistant</h2><blockquote>${escape(questions[key])}</blockquote><a href="/#connect">Connect Calculator MCP →</a>${install(origin)}<h2>What to check</h2><p>${escape(limits)}</p><h2>Sources</h2><ul>${urls.map((url) => '<li><a href="' + escape(url) + '">' + new URL(url).hostname + "</a></li>").join("")}</ul><h2>Related resources</h2><ul>${
+        key === "claude_token_cost"
+          ? '<li><a href="/agents/">Call the token cost calculator from an agent</a></li><li><a href="/guides/how-to-add-mcp-server-to-claude/">Connect Calculator MCP to Claude</a></li>'
+          : Object.keys(tools)
+              .filter((k) => k !== key && tools[k][0] === tools[key][0])
+              .map(
+                (k) =>
+                  `<li><a href="${toolPath(k)}">${escape(guides[k][0])}</a></li>`,
+              )
+              .join("")
+      }</ul><p>Calculator MCP · Method v${version} · Reviewed December ${["west_virginia_paycheck", "new_jersey_paycheck", "claude_token_cost"].includes(key) ? 15 : 14}, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
     );
   }
   page(

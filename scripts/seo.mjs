@@ -81,6 +81,11 @@ try {
             : "WebPage",
       ),
     );
+    if (url.includes("/tools/")) {
+      assert.match(html, /<h1>[^<]*Calculator[^<]*<\/h1>/);
+      assert.ok(html.includes("<h2>How it works</h2>"));
+      assert.ok(!html.includes("<ul></ul>"));
+    }
     titles.add(html.match(/<title>([^<]+)</)[1]);
     descriptions.add(html.match(/name="description"\s+content="([^"]+)"/)[1]);
   }
