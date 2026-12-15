@@ -40,8 +40,7 @@
     if (document.querySelector(".analytics-choice")) return;
     const panel = document.createElement("aside");
     panel.className = "analytics-choice";
-    panel.textContent =
-      "Allow Google Analytics cookies to help us improve setup and calculator pages? ";
+    panel.textContent = "Allow Google Analytics cookies? ";
     for (const [value, label] of [
       ["no", "Decline"],
       ["yes", "Allow"],
@@ -71,7 +70,12 @@
       };
       panel.append(b);
     }
-    document.body.append(panel);
+    if (
+      document.querySelector(".workbench") &&
+      !document.querySelector("#change-analytics")
+    )
+      document.querySelector(".mast").after(panel);
+    else document.body.append(panel);
   }
   document
     .getElementById("change-analytics")

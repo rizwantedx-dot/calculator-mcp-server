@@ -86,3 +86,100 @@ for (const form of document.querySelectorAll("form.mini")) {
     }
   };
 }
+
+async function startExplorer() {
+  const byId = (id) => document.getElementById(id);
+  const picker = byId("tool-picker"),
+    editor = byId("agent-json"),
+    query = byId("tool-query"),
+    run = byId("run-agent"),
+    result = byId("agent-result"),
+    details = byId("agent-response"),
+    schema = byId("agent-schema"),
+    reset = byId("reset-agent");
+  let tools;
+  try {
+    tools = (await (await fetch("/agents.json")).json()).tools;
+  } catch {
+    result.textContent = "The catalog is unavailable. Reload to try again.";
+    return;
+  }
+  const clear = () => {
+    details.hidden = true;
+    details.open = false;
+    result.textContent = "";
+  };
+  function choose() {
+    clear();
+    const tool = tools.find((t) => t.name === picker.value);
+    run.disabled = reset.disabled = editor.disabled = !tool;
+    editor.value = tool
+      ? JSON.stringify(tool.example.params.arguments, null, 2)
+      : "";
+    schema.hidden = !tool;
+    schema.href = "/agents/tools/" + picker.value + ".json";
+    byId("agent-path").textContent = tool
+      ? "POST /api/" + picker.value
+      : "No matches. Try another search.";
+  }
+  function search() {
+    const words = query.value.toLowerCase().trim().split(/\s+/);
+    picker.replaceChildren();
+    for (const t of tools) {
+      const text = [
+        t.name.replaceAll("_", " "),
+        t.title,
+        t.description.split(" Example:")[0],
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (words.every((word) => text.includes(word)))
+        picker.add(new Option(t.title || t.name, t.name));
+    }
+    choose();
+  }
+  query.oninput = search;
+  picker.onchange = reset.onclick = choose;
+  editor.oninput = clear;
+  search();
+  run.onclick = async () => {
+    clear();
+    let fields;
+    try {
+      fields = JSON.parse(editor.value);
+      if (!fields || Array.isArray(fields) || typeof fields !== "object")
+        throw Error();
+    } catch {
+      result.textContent = "Enter a JSON object or reset the example.";
+      return;
+    }
+    const label = picker.value;
+    const track = (action) =>
+      window.dispatchEvent(
+        new CustomEvent("calculator-event", { detail: { action, label } }),
+      );
+    const controls = [editor, run, picker, query, reset];
+    controls.forEach((c) => (c.disabled = true));
+    result.textContent = "Calculating…";
+    track("calculate_click");
+    try {
+      const res = await fetch("/api/" + label, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await res.json();
+      result.textContent = res.ok ? data.summary : data.message || data.error;
+      details.querySelector("pre").textContent = JSON.stringify(data, null, 2);
+      details.hidden = false;
+      track(res.ok ? "calculation_success" : "calculation_error");
+    } catch {
+      result.textContent = "Unable to reach the server. Try again.";
+      track("calculation_error");
+    } finally {
+      controls.forEach((c) => (c.disabled = false));
+    }
+  };
+}
+if (document.getElementById("tool-picker")) startExplorer();

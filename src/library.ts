@@ -114,7 +114,7 @@ export function library(origin: string) {
       "6%",
       "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
       "Use the Connectors menu in Claude for a hosted calculation. Claude Code has its own command-line setup. Adding the server in a terminal does not establish that a separate web conversation can use it.",
-      "Go to Connectors → Add → Add custom connector. Enter Calculator MCP as the display name and paste the HTTPS address from this page. Leave optional authentication details empty. The connector needs a public URL reachable from Claude, so a localhost address on your laptop will not work here.",
+      "Open Customize → Connectors → Add → Custom → Web. Enter Calculator MCP as the display name and paste the HTTPS address from this page. Leave optional authentication details empty. The connector needs a public URL reachable from Claude, so a localhost address on your laptop will not work here.",
       "Save the connector, review the requested tools and enable it in a new conversation. In a managed workspace, an administrator may need to add it first. Ask whether your account can use custom connectors before trying another installation method.",
       "If the connector is saved but absent in a conversation, check both the current workspace and the conversation’s tool selection. A personal connection may be unavailable when you switch into a team workspace. Reopen the conversation after enabling the connector.",
       "Weight each rate by the balance it applies to. The two loans generate $10,000 and $8,000 of simple annual interest. Divide $18,000 by the $300,000 combined balance. A plain average of 5% and 8% would give 6.5%, overstating annual interest by $1,500.",
@@ -127,8 +127,8 @@ export function library(origin: string) {
       "$200 per square foot",
       "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
       "Start in ChatGPT on the web. Use this workflow when you want to invoke a calculator inside a conversation. Pasting an address into an ordinary message gives the model text to read but does not install an app.",
-      "Open Settings → Apps. If your account supports custom apps, enable developer mode in advanced settings when required and choose Create. Name the app Calculator MCP. Paste the full server address and select No authentication. Confirm that you recognize the domain before approving access.",
-      "Review the discovered tools, create the app and open a fresh chat. Choose Calculator MCP from the available apps or tools. If your organization manages the workspace, check whether a workspace administrator needs to publish or enable the app for you.",
+      "Go to Plugins → + → Add custom MCP server. In the older interface, use Settings → Apps → Create. Name the app Calculator MCP. Paste the full server address and select No authentication. Confirm that you recognize the domain before approving access.",
+      "Read the risk warning and check the permissions before choosing Create as a plugin. Review the discovered tools and open a fresh chat. Choose Calculator MCP from the available apps or tools. If your organization manages the workspace, check whether a workspace administrator needs to publish or enable the app for you.",
       "If Create is missing, check your current workspace and whether custom apps are allowed. The public calculator needs no key, but access to custom apps depends on ChatGPT. If the app appears and a calculation fails, try the small example below before adding more context.",
       "Divide the listing price by the measured living area. The city is useful for a comparison, but it should never change the unit price. Repeat the request with 2,000 square feet and the same price. The new answer should be $180 per square foot.",
     ],
@@ -462,7 +462,13 @@ export function library(origin: string) {
     "Calculator MCP for AI agents",
     "Discover thirteen read-only tools, validate a request and return a result with its assumptions and source links.",
     `<p><a href="/agents.json">JSON catalog ↗</a> · <a href="/llms.txt">Plain text index ↗</a> · <a href="/coverage.json">Supported locations and dates ↗</a></p>
- <h2>Choose a tool before loading its schema</h2><p>Read the <a href="/agents/tools.json">compact index</a>, then follow one schema link for input fields, output, a sample call and the REST body. <a href="/agents/tools/debt_yield.json">See debt yield</a>.</p><p><a href="https://github.com/rizwantedx-dot/calculator-mcp-server/tree/main/integrations">Get the plugin, agent skill, Python and JavaScript clients, n8n workflow and Make blueprint</a></p>
+ <section class="agent-lab"><h2>Try the live API</h2><p>Choose a sample and edit its JSON. Use test numbers and omit personal details. Only Run sends the fields to the server.</p>
+<label for="tool-query">Find a tool</label><input id="tool-query" type="search" placeholder="Search by name or task">
+<label for="tool-picker">Calculator</label><select id="tool-picker"></select>
+<code id="agent-path"></code><label for="agent-json">Request body</label><textarea id="agent-json" rows="7" spellcheck="false"></textarea>
+<div class="agent-buttons"><button id="run-agent" disabled>Run calculation</button><button id="reset-agent">Reset example</button><a id="agent-schema" href="/agents/tools.json">Schema ↗</a></div>
+<output id="agent-result" aria-live="polite">Loading tools…</output><details id="agent-response" hidden><summary>View JSON response</summary><pre></pre></details></section>
+<h2>Choose a tool before loading its schema</h2><p>Read the <a href="/agents/tools.json">compact index</a>, then follow one schema link for input fields, output, a sample call and the REST body. <a href="/agents/tools/debt_yield.json">See debt yield</a>.</p><p><a href="https://github.com/rizwantedx-dot/calculator-mcp-server/tree/main/integrations">Get the plugin, agent skill, Python and JavaScript clients, n8n workflow and Make blueprint</a></p>
  <h2 id="rest">REST for n8n, Make and custom agents</h2><p>Import the <a href="/openapi.json">OpenAPI 3.1 specification</a> or use an HTTP request action. Choose POST, no authentication and a JSON body. Replace the tool name in the path to choose another calculation. Send only the arguments, without a JSON-RPC wrapper.</p>
  ${code("curl -X POST " + origin + "/api/debt_yield -H 'Content-Type: application/json' -d '" + JSON.stringify(examples.debt_yield) + "'", "Copy curl")}
  <p>Read <code>result.debt_yield_percent</code> for 8 and <code>citation.url</code> for the method. For an invalid input, read the 400 response message before retrying. For 429, wait the number of seconds in Retry-After. The MCP and REST interfaces share one quota.</p>

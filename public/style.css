@@ -1384,3 +1384,561 @@ article .label {
   background: #5538ba;
   color: white;
 }
+
+/* Connection workspace */
+.sky {
+  background:
+    radial-gradient(ellipse 43% 42% at 77% 25%, #fff 10%, transparent 96%),
+    radial-gradient(ellipse 60% 50% at 100% 16%, #c9c2ff80, transparent),
+    linear-gradient(145deg, #f6f5ff, #eeefff 54%, #fafaff 91%);
+}
+.landing .intro {
+  display: grid;
+  max-width: 1120px;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1%;
+  padding: clamp(38px, 5vw, 76px) 0;
+}
+.intro canvas {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 29vw, 376px);
+}
+.landing .welcome {
+  text-align: left;
+  padding: 0;
+}
+.welcome .service,
+.hero-actions,
+.preview-head,
+.run,
+#demo-tabs,
+#clients button {
+  display: flex;
+  align-items: center;
+}
+.welcome .service {
+  gap: 10px;
+  font: 600 13px system-ui;
+  color: #52516b;
+}
+.service i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9290a2;
+}
+.healthy i {
+  background: #138765;
+  box-shadow: 0 0 0 4px #34bf941f;
+}
+.service a {
+  font: 12px monospace;
+  text-decoration: none;
+  border-left: 1px solid #c5c0dd;
+  padding-left: 10px;
+}
+.landing .welcome h1 {
+  font-size: clamp(42px, 5.15vw, 74px);
+  line-height: 1.03;
+  font-weight: 650;
+  letter-spacing: -0.067em;
+  margin: 22px 0;
+}
+.landing .welcome h1 span {
+  background-image: linear-gradient(110deg, #513ce4, #8b46d8);
+}
+.landing .welcome p {
+  margin: 0 0 28px;
+  max-width: 466px;
+  text-wrap: pretty;
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+.hero-actions {
+  gap: 24px;
+  font-size: 15px;
+}
+.hero-actions a,
+.mobile-connect {
+  text-decoration: none;
+}
+.primary,
+.mobile-connect,
+.directory [data-example],
+#run-agent {
+  background: #5338d6;
+  color: white;
+  border: none;
+  padding: 14px 20px;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px #4833a91a;
+  font-weight: 600;
+}
+.primary span {
+  margin-left: 13px;
+}
+.primary:hover,
+.directory [data-example]:hover,
+#run-agent:hover {
+  background: #4028b9;
+  color: white;
+}
+.workbench {
+  display: grid;
+  width: min(1120px, 92%);
+  margin: auto;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 22px;
+}
+.workbench #connect,
+#preview {
+  margin: 0;
+  padding: clamp(22px, 2.4vw, 34px);
+  border-radius: 23px;
+}
+#clients {
+  display: grid;
+  margin: 22px 0 5px;
+}
+#clients button {
+  grid-column: auto;
+  gap: 6px;
+  justify-content: center;
+  min-height: 45px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#clients button:last-child {
+  grid-column: auto;
+}
+#clients button.additional {
+  grid-column: span 1;
+}
+#clients:not(.expanded) .additional {
+  display: none;
+}
+#more-clients {
+  color: #6459a1;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  padding: 6px 0;
+  margin: 0 0 9px;
+}
+#connect details pre {
+  max-height: 190px;
+  overflow: auto;
+}
+#check-connection {
+  border: 1px solid #dad5ed;
+  background: #f5f3ff;
+  padding: 9px 12px;
+}
+#preview {
+  background:
+    radial-gradient(ellipse at 100% 0, #443777, transparent 62%), #191931;
+  color: white;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+}
+.preview-head {
+  justify-content: space-between;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+.preview-head span + span {
+  color: #c1aeff;
+  font-size: 23px;
+}
+#demo-tabs {
+  gap: 5px;
+  margin: 17px 0 21px;
+  flex-wrap: wrap;
+}
+#demo-tabs button,
+#demo-copy {
+  font-size: 13px;
+  background: transparent;
+  color: #ddd9f8;
+  border: 1px solid #ffffff38;
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+#demo-tabs button[aria-pressed="true"],
+#demo-tabs button:hover,
+#demo-copy:hover {
+  background: #ffffff20;
+  color: white;
+  border-color: #ffffff6b;
+}
+#ask {
+  color: white;
+  background: #ffffff12;
+  border: 1px solid #ffffff18;
+  padding: 14px 17px;
+  border-radius: 16px 16px 4px 16px;
+  font-size: 15px;
+  width: 92%;
+  margin: 0 0 24px auto;
+}
+.run {
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.run code {
+  font-size: 12px;
+  color: #cdc2ff;
+  background: none;
+  padding: 0;
+}
+#figure {
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  margin: 9px 0 4px;
+}
+#reason {
+  font-size: 15px;
+  color: #d4d2eb;
+  margin: 0 0 10px;
+}
+#proof {
+  color: #c6b4ff;
+  font-size: 13px;
+  text-underline-offset: 4px;
+}
+#exchange {
+  flex: 1;
+  margin-bottom: 22px;
+}
+#demo-copy {
+  align-self: start;
+  padding: 11px 15px;
+}
+.directory .open,
+.directory .open:hover {
+  background: none;
+  color: #5a4f84;
+  box-shadow: none;
+}
+.directory .row {
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.directory .row a {
+  padding: 0;
+}
+.directory [data-example] {
+  min-height: 43px;
+  padding: 10px 16px;
+}
+.expected {
+  border-top: 1px solid #dfdcec;
+  padding-top: 15px;
+}
+.expected b {
+  display: block;
+  color: #5536bb;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+#prompt-hint {
+  font-size: 14px;
+}
+.mobile-connect {
+  display: none;
+}
+.sky .analytics-choice {
+  position: static;
+  max-width: none;
+  width: min(1120px, 92%);
+  padding: 7px 0;
+  margin: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.sky .analytics-choice button {
+  margin: 0;
+  padding: 6px 11px;
+  background: #fff;
+  border: 1px solid #ded8f4;
+  color: #3c326f;
+}
+.sky .analytics-choice button:hover {
+  border-color: #6345db;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #977bff;
+  outline-offset: 3px;
+}
+@media (min-width: 801px) and (max-width: 1020px) {
+  #clients {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .landing .intro,
+  .workbench {
+    grid-template-columns: 100%;
+    gap: 20px;
+  }
+  .landing .intro {
+    padding: 24px 0 32px;
+  }
+  .landing .welcome {
+    text-align: center;
+  }
+  .intro canvas {
+    height: clamp(115px, 32vw, 185px);
+    grid-row: 1;
+  }
+  .landing .welcome h1 {
+    font-size: clamp(35px, 8.6vw, 54px);
+    margin: 16px 0;
+  }
+  .welcome .service,
+  .hero-actions,
+  .sky .analytics-choice {
+    justify-content: center;
+  }
+  .landing .welcome p {
+    margin: 0 auto 20px;
+  }
+  #clients {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workbench #connect,
+  #preview {
+    padding: 20px;
+  }
+  .mobile-connect {
+    display: block;
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    right: 4%;
+    z-index: 9;
+    font-size: 14px;
+    box-shadow: 0 5px 23px #1e18444d;
+  }
+  .landing footer {
+    padding-bottom: 72px;
+  }
+}
+@media (max-width: 500px) {
+  .landing .intro {
+    gap: 12px;
+    padding-top: 16px;
+  }
+  .hero-actions {
+    gap: 14px;
+    font-size: 14px;
+  }
+  .primary {
+    padding: 13px 15px;
+  }
+  .directory .row {
+    gap: 10px;
+  }
+  .directory .row a,
+  .directory [data-example] {
+    font-size: 13px;
+  }
+  .directory [data-example] {
+    padding: 9px;
+  }
+  #demo-tabs button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .sky .analytics-choice {
+    font-size: 12px;
+    row-gap: 4px;
+  }
+  .sky .analytics-choice button {
+    font-size: 12px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    background: #10101d;
+    color: #f1efff;
+  }
+  .sky {
+    background:
+      radial-gradient(ellipse 52% 45% at 75% 25%, #322c5e, transparent),
+      linear-gradient(#171629, #10101d);
+  }
+  body
+    :is(
+      #help summary,
+      .welcome h1,
+      .mast .brand,
+      .mast nav a,
+      .welcome .service,
+      #connect details,
+      .sky .analytics-choice,
+      .editorial,
+      .guide h1,
+      .guide h2,
+      .directory article h3,
+      summary
+    ) {
+    color: #efecff;
+  }
+  .landing .welcome h1 span {
+    background-image: linear-gradient(105deg, #a494ff, #e29aff);
+  }
+  body
+    :is(
+      p,
+      footer,
+      small,
+      .welcome p,
+      .landing .welcome p,
+      .editorial p,
+      .guide p,
+      .directory article p
+    ) {
+    color: #c7c4dd;
+  }
+  body
+    :is(
+      a,
+      .kicker,
+      .directory article .label,
+      .directory .open,
+      .expected b,
+      #more-clients,
+      .guide a
+    ) {
+    color: #c1adff;
+  }
+  body
+    :is(
+      section,
+      aside,
+      article,
+      dialog,
+      #connect,
+      .guide,
+      .analytics-choice,
+      .snippet,
+      .mini,
+      .story
+    ) {
+    background-color: #1b1b30;
+    color: #efedff;
+    border-color: #393851;
+  }
+  body
+    :is(
+      button,
+      input,
+      select,
+      #url-box,
+      .editorial pre,
+      #check-connection,
+      #connect details pre,
+      blockquote,
+      details,
+      .methods a,
+      td,
+      th
+    ) {
+    background-color: #26253e;
+    color: #edeaff;
+    border-color: #464563;
+  }
+  body
+    :is(
+      #copy,
+      #copy-sample,
+      .install,
+      #vscode,
+      .primary,
+      .mobile-connect,
+      .directory [data-example]
+    ) {
+    background: #6349d6;
+    color: white;
+  }
+  #clients img {
+    background: #fff;
+    border-radius: 4px;
+    padding: 1px;
+  }
+  #clients button[aria-pressed="true"],
+  .choices button[aria-pressed="true"] {
+    background: #48388a;
+    color: #fff;
+    border-color: #ad9aff;
+  }
+  .intro canvas {
+    filter: brightness(1.65) saturate(1.2);
+  }
+  #endpoint {
+    color: #efedff;
+  }
+}
+.agent-lab {
+  margin: 32px 0;
+  padding: clamp(15px, 4vw, 30px);
+}
+.agent-lab h2 {
+  margin-top: 0;
+}
+.agent-lab label,
+.agent-lab output,
+#agent-path {
+  display: block;
+  margin-top: 15px;
+}
+.agent-lab textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  background: #1c1b32;
+  color: #e7e3fc;
+  padding: 16px;
+  border-radius: 10px;
+  resize: vertical;
+  font: 14px/1.55 monospace;
+  margin: 8px 0;
+}
+.agent-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agent-lab output {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.agent-lab select {
+  max-width: 100%;
+}
+.agent-lab pre {
+  max-height: 350px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

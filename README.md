@@ -32,8 +32,8 @@ https://calculatormcp.store/mcp
 
 | Open setup | Connect | Verify |
 | --- | --- | --- |
-| [ChatGPT ↗](https://calculatormcp.store/#connect-chatgpt) | Paste the URL under Settings → Apps → Create | Select the app in a chat |
-| [Claude ↗](https://calculatormcp.store/#connect-claude) | Add a custom connector in Settings → Connectors | Enable the connector in a chat |
+| [ChatGPT ↗](https://calculatormcp.store/#connect-chatgpt) | Open [Plugins](https://chatgpt.com/plugins) → + → Add custom MCP server | Select the app in a chat |
+| [Claude ↗](https://calculatormcp.store/#connect-claude) | Customize → Connectors → Add → Custom → Web | Enable the connector in a chat |
 | [Codex ↗](https://calculatormcp.store/#connect-codex) | Run the command below | Run `codex mcp list` |
 | [Claude Code ↗](https://calculatormcp.store/#connect-claude-code) | Run the command below | Open `/mcp` |
 | [Antigravity ↗](https://calculatormcp.store/#connect-antigravity) | Merge the server entry into your MCP configuration | Reload the server list |

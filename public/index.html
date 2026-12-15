@@ -12,8 +12,9 @@
     />
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
+    <script src="/studio.js" defer></script>
   </head>
-  <body>
+  <body class="landing">
     <script type="application/json" id="sample-inputs">
       <!--samples-->
     </script>
@@ -23,18 +24,27 @@
       <!--navigation-->
       <div class="intro">
         <div class="welcome">
-          <canvas aria-hidden="true"></canvas>
-          <h1>Calculator <span>MCP</span></h1>
+          <div class="service">
+            <i></i><span id="availability">Checking server…</span
+            ><a href="/changelog/">v<!--version--></a>
+          </div>
+          <h1>Give your AI the<br />power to <span>calculate.</span></h1>
           <p>
-            Give your AI assistant thirteen calculators for taxes, paychecks, loans,
-            property and transport.
+            Connect 13 calculators to your AI assistant for paychecks, taxes,
+            loans and more. Free, with no API key.
           </p>
-          <a class="explore" href="#library">Explore all 13 tools ↓</a>
+          <div class="hero-actions">
+            <a class="primary" href="#connect">Connect your AI <span>↓</span></a
+            ><a href="#library">Explore tools →</a>
+          </div>
         </div>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="workbench">
         <section id="connect">
           <div class="setup-head">
             <h2>Connect your assistant</h2>
-            <span>No API key</span>
+            <span>Free access</span>
           </div>
           <div
             id="clients"
@@ -42,6 +52,14 @@
             role="group"
             aria-label="Choose your client"
           ></div>
+          <button
+            id="more-clients"
+            aria-expanded="false"
+            aria-controls="clients"
+            hidden
+          >
+            More assistants +
+          </button>
           <div id="url-box">
             <code id="endpoint" tabindex="0"><!--endpoint--></code
             ><button id="copy">Copy URL</button>
@@ -51,27 +69,36 @@
             <summary>ChatGPT</summary>
             <ol>
               <li>
-                In ChatGPT, open <b>Settings → Apps → Create</b>. If Create is
-                missing, check developer mode or ask your workspace admin.
+                Open
+                <a
+                  href="https://chatgpt.com/plugins"
+                  target="_blank"
+                  rel="noopener"
+                  >ChatGPT Plugins ↗</a
+                >
+                and choose <b>+ → Add custom MCP server</b>.
               </li>
               <li>
                 Name it <b>Calculator MCP</b>, paste the URL and choose
                 <b>No authentication</b>.
               </li>
               <li>
-                Review the tools, create the app and select it in a new chat.
+                Review the warning and permissions. Choose
+                <b>Create as a plugin</b>, check the tools and select it in a
+                new chat.
               </li>
             </ol>
             <a
               href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
-              >ChatGPT instructions ↗</a
+              >Setup help ↗</a
             >
           </details>
           <details>
             <summary>Claude</summary>
             <ol>
               <li>
-                Open <b>Connectors → Add → Add custom connector</b> in Claude.
+                In Claude, go to
+                <b>Customize → Connectors → Add → Custom → Web</b>.
               </li>
               <li>
                 Enter <b>Calculator MCP</b> and paste the server URL. The server
@@ -145,13 +172,35 @@
             <button id="copycursor">Copy Cursor config</button>
           </details>
           <div class="testbar">
-            <button id="check-connection">Test server</button
+            <button id="check-connection">Check server</button
             ><button id="try-prompt">Copy test prompt</button>
           </div>
           <output id="check-result" aria-live="polite"></output>
         </section>
+        <section id="preview" aria-label="Interactive example">
+          <div class="preview-head">
+            <span>Example conversation</span><span aria-hidden="true">✦</span>
+          </div>
+          <div
+            id="demo-tabs"
+            role="group"
+            aria-label="Example calculation"
+          ></div>
+          <div id="exchange" aria-live="polite">
+            <p id="ask"></p>
+            <div class="run">
+              <img src="/icon.svg" alt="" width="22" height="22" />Calculator
+              MCP <code id="used-tool"></code>
+            </div>
+            <div id="figure"></div>
+            <p id="reason"></p>
+            <a id="proof" href="/tools/debt-yield">Method and sources ↗</a>
+          </div>
+          <button id="demo-copy">Copy example prompt</button>
+        </section>
       </div>
     </div>
+    <a class="mobile-connect" href="#connect" hidden>Connect your AI ↑</a>
     <main>
       <div class="reading-links">
         <a
@@ -193,6 +242,11 @@
         <p class="kicker">EXAMPLE PROMPT</p>
         <h2 id="prompt-title"></h2>
         <blockquote id="sample"></blockquote>
+        <p class="expected">Example result <b id="expected"></b></p>
+        <p id="prompt-hint">
+          Paste this in a chat with Calculator MCP enabled. Replace the sample
+          inputs with yours.
+        </p>
         <button id="copy-sample">Copy prompt</button>
         <a href="#connect" id="setup-link">Set up your AI</a>
       </dialog>
@@ -238,7 +292,11 @@
         </details>
       </section>
       <footer>
-        <a href="/changelog/">Version <!--version--></a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·
+        <a href="/changelog/"
+          >Version
+          <!--version--></a
+        >
+        · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·
         <a href="https://github.com/rizwantedx-dot/calculator-mcp-server"
           >GitHub</a
         >

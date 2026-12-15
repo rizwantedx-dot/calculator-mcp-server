@@ -20,7 +20,7 @@ function layout() {
   canvas.width = w * ratio;
   canvas.height = h * ratio;
   ctx.scale(ratio, ratio);
-  const scale = Math.min(139, h * 0.61, w * 0.37);
+  const scale = Math.min(239, h * 0.6, w * 0.4);
   const mid = h * 0.5;
   dots = [];
   // Offset rows follow a twisted lemniscate, with depth separating the crossing.
@@ -46,7 +46,7 @@ function layout() {
         u: 0,
         v: 0,
         z,
-        r: scale * (0.0145 + 0.002 * z),
+        r: scale * (0.013 + 0.0017 * z),
         color:
           "hsl(" +
           (246 + 14 * s) +
@@ -80,12 +80,14 @@ function draw(time) {
     const x = d.a - px,
       y = d.b - py,
       r = Math.sqrt(x * x + y * y + 100);
-    const f = inside ? (Math.max(0, 1 - r / 120) ** 2 * 56) / r : 0;
+    const f = inside
+      ? (Math.max(0, 1 - r / Math.max(100, w * 0.32)) ** 2 * 56) / r
+      : 0;
     const tx = d.a + (x - y * 0.82) * f,
       ty = d.b + (y + x * 0.82) * f;
     const decay = Math.exp(-0.24 * dt);
-    d.u = (d.u + (tx - d.x) * 0.049 * dt) * decay;
-    d.v = (d.v + (ty - d.y) * 0.049 * dt) * decay;
+    d.u = (d.u + (tx - d.x) * 0.041 * dt) * decay;
+    d.v = (d.v + (ty - d.y) * 0.041 * dt) * decay;
     d.x += d.u * dt;
     d.y += d.v * dt;
     if (

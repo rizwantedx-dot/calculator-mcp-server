@@ -1,3 +1,4 @@
+import {outcomes} from "./tools.js";
 import { calculatorForm, install } from "./widgets.js";
 import { library, csv } from "./library.js";
 import { discovery } from "./discovery.js";
@@ -35,7 +36,7 @@ export function pages(app: Express) {
     )
     .join("");
   const repo = "https://github.com/rizwantedx-dot/calculator-mcp-server";
-  const navigation = `<header class="mast"><a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Calculator MCP</a><nav aria-label="Main"><a href="/#connect">Connect</a><a href="/#library">Calculators</a><a href="/#methods">Methods</a><a class="journal" href="/blog/">Blog</a><a class="agent-nav" href="/agents/">Agents</a><a class="repo" href="${repo}" target="_blank" rel="noopener">GitHub ↗</a></nav></header>`;
+  const navigation = `<header class="mast"><a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Calculator MCP</a><nav aria-label="Main"><a href="/#connect">Connect</a><a href="/#library">Calculators</a><a href="/#methods">Methods</a><a class="journal" href="/blog/">Blog</a><a class="agent-nav" href="/agents/">Developers</a><a class="repo" href="${repo}" target="_blank" rel="noopener">GitHub ↗</a></nav></header>`;
   const meta = (path: string, title: string, desc: string) => {
     const url = origin + path,
       root = origin + "/",
@@ -205,12 +206,12 @@ export function pages(app: Express) {
   const cards = Object.entries(tools)
     .map(
       ([key, [group, site, desc]]) =>
-        `<article id="${key}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${new URL("https://" + site).hostname.replace(/^www\./, "")}</small><div class="row"><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Open calculator ↗</a><button data-example="${escape(questions[key])}">AI prompt</button><a href="${toolPath(key)}">Method</a></div></article>`,
+        `<article id="${key}" data-outcome="${escape(key==="debt_yield"?"8% debt yield":outcomes[key])}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${new URL("https://" + site).hostname.replace(/^www\./, "")}</small><div class="row"><button data-example="${escape(questions[key])}">Use in AI ↗</button><a href="${toolPath(key)}">Method</a><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Calculator ↗</a></div></article>`,
     )
     .join("");
   const render = (playground: string) =>
     index
-      .replace("<!--version-->", version)
+      .replaceAll("<!--version-->", version)
       .replace("<!--samples-->", JSON.stringify(examples))
       .replace("<!--navigation-->", navigation)
       .replace("<!--endpoint-->", origin + "/mcp")

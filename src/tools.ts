@@ -8,7 +8,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { examples } from "./examples.js";
 import { error } from "./envelope.js";
 
-const outcomes: Record<string, string> = {
+export const outcomes: Record<string, string> = {
   west_virginia_paycheck: "48367.90 USD annually",
   new_jersey_paycheck: "48180.35 USD annually",
   claude_token_cost: "0.06 USD",

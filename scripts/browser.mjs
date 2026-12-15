@@ -75,6 +75,33 @@ try {
     ).searchParams.get("mode"),
     "reverse",
   );
+  assert.equal(await page.locator("#clients button:visible").count(), 4);
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 820 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        "home overflow " + width,
+      );
+    }
+    for (const tab of await page.locator("#demo-tabs button").all()) {
+      await tab.click();
+      const name = await page.locator("#used-tool").innerText();
+      assert.equal(
+        await page.locator("#proof").getAttribute("href"),
+        "/tools/" + name.replaceAll("_", "-"),
+      );
+    }
+  }
+  await page.locator("#check-connection").click();
+  await page
+    .locator("#check-result")
+    .filter({ hasText: "Server ready" })
+    .waitFor();
+  await page.locator("#more-clients").click();
   for (const button of await page.locator("#clients button").all()) {
     await button.click();
     assert.equal(await page.locator("#connect details:visible").count(), 1);
@@ -140,6 +167,12 @@ try {
         ),
         path + " overflow " + width,
       );
+    }
+    if (path === "/agents/") {
+      await page.locator("#tool-query").fill("debt yield");
+      await page.locator("#run-agent").click();
+      await page.locator("#agent-response").waitFor();
+      assert.match(await page.locator("#agent-result").innerText(), /8%/);
     }
     if (path.startsWith("/guides/"))
       console.log(

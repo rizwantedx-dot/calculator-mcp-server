@@ -546,7 +546,11 @@ for (const card of cards) {
   const b = card.querySelector("[data-example]");
   b.onclick = () => {
     el("prompt-title").textContent = card.querySelector("h3").textContent;
-    el("sample").textContent = b.dataset.example;
+    el("sample").textContent =
+      "Use Calculator MCP. " +
+      b.dataset.example +
+      " Show the assumptions and source.";
+    el("expected").textContent = card.dataset.outcome;
     el("copy-sample").textContent = "Copy prompt";
     promptDialog.showModal();
   };
@@ -578,15 +582,53 @@ function choose(panel) {
       "aria-pressed",
       String(child.getAttribute("aria-controls") === panel.id),
     );
+  if (["claude-code", "antigravity", "vs-code"].includes(panel.id))
+    expandClients(true);
   el("url-box").hidden = !["chatgpt", "claude"].includes(panel.id);
   el("connection-note").hidden =
     location.protocol === "https:" || el("url-box").hidden;
 }
-for (const panel of panels) {
+const more = el("more-clients");
+more.hidden = false;
+function expandClients(show) {
+  bar.classList.toggle("expanded", show);
+  more.setAttribute("aria-expanded", String(show));
+  more.textContent = show ? "Fewer assistants −" : "More assistants +";
+}
+more.onclick = () => {
+  const expanded = bar.classList.contains("expanded");
+  if (expanded && bar.querySelector(".additional[aria-pressed=true]")) {
+    choose(el("chatgpt"));
+    history.replaceState(null, "", "#connect-chatgpt");
+  }
+  expandClients(!expanded);
+};
+const featured = ["ChatGPT", "Claude", "Codex", "Cursor"];
+const priority = (panel) =>
+  Number(!featured.includes(panel.querySelector("summary").textContent.trim()));
+for (const panel of panels.sort((a, b) => priority(a) - priority(b))) {
   const summary = panel.querySelector("summary");
   const button = add(bar, "button", summary.textContent.trim());
   panel.id = summary.textContent.trim().toLowerCase().replaceAll(" ", "-");
   button.setAttribute("aria-controls", panel.id);
+  const logo = document.createElement("img");
+  logo.width = 18;
+  logo.height = 18;
+  logo.alt = "";
+  logo.src =
+    "/client-" +
+    {
+      chatgpt: "openai",
+      claude: "claude-color",
+      codex: "codex",
+      cursor: "cursor",
+      "claude-code": "claudecode-color",
+      antigravity: "antigravity-color",
+      "vs-code": "vscode",
+    }[panel.id] +
+    ".svg";
+  button.prepend(logo);
+  if (priority(panel)) button.classList.add("additional");
   summary.hidden = true;
   button.onclick = () => {
     choose(panel);
