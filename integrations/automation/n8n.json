@@ -1,0 +1,53 @@
+{
+  "name": "Calculator MCP debt yield",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f779cf22-c368-47f9-90fb-d1c1e94a5294",
+      "name": "Manual test"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://calculatormcp.store/api/debt_yield",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"net_operating_income\":120000,\"loan_amount\":1500000}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "e8df8656-5a47-4c89-91ad-e74734fb503f",
+      "name": "Calculate debt yield"
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Calculate debt yield",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "calculator-mcp": {
+      "type": "http",
+      "url": "https://calculatormcp.store/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}

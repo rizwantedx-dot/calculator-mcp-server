@@ -308,7 +308,7 @@ export function pages(app: Express) {
     "/changelog/",
     "Calculator MCP changelog",
     "Release history, compatibility notes and calculation coverage.",
-    `<h2>0.7.0 · 15 December 2026</h2><p>Added West Virginia and New Jersey single-filer estimates, Claude API token costs, REST and OpenAPI access, worked examples and installation shortcuts. The original ten tools retain their inputs and calculation rules. Referral tags have changed. See <a href="/privacy">usage logging</a>.</p><p><a href="/agents/">Agent quick start</a> · <a href="/openapi.json">OpenAPI</a></p><h2>0.6.0 · 14 December 2026</h2><p>Ten calculators using Streamable HTTP and local stdio, with method references, data sources and example prompts.</p>`,
+    `<h2>0.7.1 · 15 December 2026</h2><p>Agents can <a href="/agents/tools.json">choose a calculator</a> before loading its schema. Added <a href="https://github.com/rizwantedx-dot/calculator-mcp-server/tree/main/integrations">plugin packages, clients and workflows</a> and clarified tool selection.</p><h2>0.7.0 · 15 December 2026</h2><p>Added West Virginia and New Jersey single-filer estimates, Claude API token costs, REST and OpenAPI access, worked examples and installation shortcuts. The original ten tools retain their inputs and calculation rules. Referral tags have changed. See <a href="/privacy">usage logging</a>.</p><p><a href="/agents/">Agent quick start</a> · <a href="/openapi.json">OpenAPI</a></p><h2>0.6.0 · 14 December 2026</h2><p>Ten calculators using Streamable HTTP and local stdio, with method references, data sources and example prompts.</p>`,
   );
   page(
     "/privacy",

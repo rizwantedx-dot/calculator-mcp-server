@@ -1,0 +1,21 @@
+{
+  "name": "calculator-mcp",
+  "version": "1.0.0",
+  "description": "Calculate US paychecks, Ohio tax, loan metrics, property and project costs, transport and Claude API charges with sourced results.",
+  "author": {
+    "name": "Calculator MCP",
+    "email": "hello@calculatormcp.store"
+  },
+  "homepage": "https://calculatormcp.store",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Calculator MCP",
+    "shortDescription": "Run read-only calculations and inspect the assumptions",
+    "defaultPrompt": [
+      "Calculate debt yield for $120,000 NOI and a $1.5 million loan.",
+      "Find the tax inside a $108 Franklin County, Ohio receipt dated November 1, 2026."
+    ]
+  }
+}

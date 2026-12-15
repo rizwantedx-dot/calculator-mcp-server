@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -32,12 +33,45 @@ try {
     assert.ok(!r.isError, name + " " + r.content[0].text);
     return r.structuredContent;
   }
+  const compact = await (await fetch(base + "/agents/tools.json")).json();
+  assert.deepEqual(
+    compact.tools.map((t) => t.name).sort(),
+    tools.map((t) => t.name).sort(),
+  );
+  assert.equal(
+    (await fetch(base + "/agents/tools/nonexistent.json")).status,
+    404,
+  );
+  const expected = {
+    ohio_sales_tax: ["total", 270],
+    ohio_sales_tax_reverse: ["pre_tax_amount", 100],
+    maryland_paycheck: ["net_per_period", 1906.26],
+    kentucky_paycheck: ["net_per_period", 802.68],
+    west_virginia_paycheck: ["net_annual", 48367.9],
+    new_jersey_paycheck: ["net_annual", 48180.35],
+    debt_yield: ["debt_yield_percent", 8],
+    blended_rate: ["blended_rate_percent", 6],
+    lease_vs_buy_car: ["difference", 1543.14],
+    boat_shipping_estimate: ["estimate_low", 515],
+    roof_square_footage: ["bundle_estimate", 45],
+    square_foot_price: ["price_per_sq_ft", 200],
+    claude_token_cost: ["total_cost", 0.06],
+  };
   for (const t of catalog.tools) {
+    const choice = compact.tools.find((x) => x.name === t.name);
+    assert.ok(choice.use.length > 15);
+    assert.equal(choice.schema, base + "/agents/tools/" + t.name + ".json");
+    const detail = await (await fetch(choice.schema)).json();
+    assert.deepEqual(detail.inputSchema, t.inputSchema);
+    assert.deepEqual(detail.rest.body, t.example.params.arguments);
+    assert.equal(detail.rest.url, base + "/api/" + t.name);
     const tool = tools.find((v) => v.name === t.name);
     assert.deepEqual(t.inputSchema, tool.inputSchema);
     assert.deepEqual(t.outputSchema, tool.outputSchema);
     assert.ok(index.includes(t.method));
     const output = await run(t.name, t.example.params.arguments);
+    const [field, value] = expected[t.name];
+    assert.equal(output.result[field], value, t.name);
     assert.equal(output.citation.url, t.method);
     const rest = await fetch(base + "/api/" + t.name, {
       method: "POST",
@@ -53,6 +87,35 @@ try {
       ),
     );
     console.log(t.name, output.summary);
+  }
+  const ambiguous = await client.callTool({
+    name: "maryland_paycheck",
+    arguments: {
+      gross_pay: 60000,
+      county: "Baltimore",
+      pay_frequency: "annual",
+      tax_year: 2026,
+    },
+  });
+  assert.equal(ambiguous.isError, true);
+  assert.match(ambiguous.content[0].text, /Baltimore City or Baltimore County/);
+  const workflow = JSON.parse(
+    readFileSync("integrations/automation/n8n.json", "utf8"),
+  );
+  const blueprint = JSON.parse(
+    readFileSync("integrations/automation/make.json", "utf8"),
+  );
+  for (const action of [
+    workflow.nodes[1].parameters,
+    blueprint.flow[0].mapper,
+  ]) {
+    assert.equal(action.url, "https://calculatormcp.store/api/debt_yield");
+    assert.equal(action.method.toUpperCase(), "POST");
+    const result = await run(
+      "debt_yield",
+      JSON.parse(action.jsonBody ?? action.data),
+    );
+    assert.equal(result.result.debt_yield_percent, 8);
   }
   const csv = await (await fetch(base + "/research/paychecks-2026.csv")).text();
   const rows = csv.trim().split(/\r?\n/).slice(1);

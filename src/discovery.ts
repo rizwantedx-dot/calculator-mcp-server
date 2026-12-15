@@ -1,3 +1,4 @@
+import { intents } from "./intents.js";
 import { readFileSync } from "node:fs";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import type { Express } from "express";
@@ -71,6 +72,39 @@ export function discovery(app: Express, origin: string) {
     }),
   );
   let catalog: ReturnType<typeof describe> | undefined;
+  app.get("/agents/tools.json", (_, res) => {
+    res.json({
+      endpoint: origin + "/mcp",
+      version,
+      authentication: "none",
+      tools: Object.entries(intents).map(([name, use]) => ({
+        name,
+        use,
+        schema: origin + "/agents/tools/" + name + ".json",
+      })),
+    });
+  });
+  app.get("/agents/tools/:name.json", async (req, res) => {
+    const name = req.params.name;
+    if (!Object.hasOwn(intents, name)) {
+      res.status(404).json({ error: "unknown_tool" });
+      return;
+    }
+    catalog ??= describe(origin);
+    const tool = (await catalog).tools.find((t) => t.name === name);
+    if (!tool) {
+      res.sendStatus(503);
+      return;
+    }
+    res.json({
+      ...tool,
+      rest: {
+        method: "POST",
+        url: origin + "/api/" + name,
+        body: tool.example.params.arguments,
+      },
+    });
+  });
   app.get("/openapi.json", async (_, res) => {
     try {
       catalog ??= describe(origin);
@@ -149,6 +183,10 @@ export function discovery(app: Express, origin: string) {
           "- [Registry manifest](" + origin + "/server.json)",
           "- [Server card](" + origin + "/.well-known/mcp/server-card.json)",
           "## Start here",
+          "- [Compact tool index](" +
+            origin +
+            "/agents/tools.json). Choose by intent, then fetch just the matching schema.",
+          "- [Plugin, skill, Python, JavaScript and workflows](https://github.com/rizwantedx-dot/calculator-mcp-server/tree/main/integrations)",
           "- [REST API](" +
             origin +
             "/openapi.json). POST JSON arguments directly to /api/{tool_name} without an MCP session.",

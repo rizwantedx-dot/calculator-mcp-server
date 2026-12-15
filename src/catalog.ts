@@ -1,7 +1,7 @@
 import { newSources } from "./sources.js";
 import { ohioRange, fresh, metroLabel, routes } from "./coverage.js";
 export const brand = "Calculator MCP";
-export const version = "0.7.0";
+export const version = "0.7.1";
 export const production = process.env.NODE_ENV === "production";
 export const host = process.env.HOST || (production ? "0.0.0.0" : "127.0.0.1");
 export function publicOrigin() {

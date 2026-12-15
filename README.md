@@ -1,5 +1,7 @@
 # Calculator MCP
 
+[Agent integrations](integrations/) · [Compact tool index](https://calculatormcp.store/agents/tools.json) · [Automation templates](integrations/automation/)
+
 [![Glama connector](https://img.shields.io/badge/Glama-Calculator_MCP-5641ba)](https://glama.ai/mcp/connectors/io.github.rizwantedx-dot/calculator-mcp-server)
 [![MIT License](https://img.shields.io/badge/code-MIT-196b56)](LICENSE)
 

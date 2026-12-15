@@ -396,7 +396,7 @@ export function registerExtra(server: Calculators) {
       annotations,
       title: "Ohio Sales Tax",
       description:
-        "Add Ohio sales tax to a pre-tax price. Use ZIP or county. Confirm split jurisdictions. Coverage " +
+        "Add Ohio sales tax to a pre-tax price. For a paid receipt including tax use ohio_sales_tax_reverse. Use ZIP or county. Confirm split jurisdictions. Coverage " +
         ohioRange +
         ". ",
       inputSchema: z.strictObject({
@@ -442,7 +442,7 @@ export function registerExtra(server: Calculators) {
       annotations,
       title: "Lease vs Buy a Car",
       description:
-        "Compare total costs over a common term including remaining auto loan, resale equity and excess miles.",
+        "Compare leasing versus buying a car over a common term including remaining auto loan, resale equity and excess miles.",
       inputSchema: lease,
       outputSchema: {
         ...common,
@@ -466,7 +466,7 @@ export function registerExtra(server: Calculators) {
       annotations,
       title: "Boat Shipping Route Estimates",
       description:
-        "Look up published carrier-trailer road estimates. Use only a matching route and boat profile. Ask for season. No custom quotes.",
+        "Estimate boat shipping by road, excluding sailing routes. Use only a matching route and boat profile. Ask for season. No custom quotes.",
       inputSchema: z.strictObject({
         route: name
           .optional()

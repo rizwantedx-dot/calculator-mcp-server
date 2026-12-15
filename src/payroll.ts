@@ -342,7 +342,7 @@ export function registerPayroll(server: Calculators) {
       annotations,
       title: "Maryland Take-Home Pay",
       description:
-        "Estimate 2026 Maryland resident take-home pay for regular wages up to $200,000. Ask for county of residence and desired pay frequency. Annualized estimate only.",
+        "Estimate 2026 Maryland resident take-home pay for regular wages up to $200,000. Ask for county of residence and desired pay frequency. Distinguish Baltimore City from Baltimore County. Annualized estimate only.",
       inputSchema: md,
       outputSchema: {
         ...common,

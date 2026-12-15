@@ -1,0 +1,44 @@
+{
+  "name": "Calculator MCP debt yield",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true
+      },
+      "mapper": {
+        "url": "https://calculatormcp.store/api/debt_yield",
+        "method": "post",
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"net_operating_income\":120000,\"loan_amount\":1500000}",
+        "parseResponse": true,
+        "followRedirect": false,
+        "timeout": "15",
+        "headers": [],
+        "qs": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "instant": false,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

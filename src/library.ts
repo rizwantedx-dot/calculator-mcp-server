@@ -462,6 +462,7 @@ export function library(origin: string) {
     "Calculator MCP for AI agents",
     "Discover thirteen read-only tools, validate a request and return a result with its assumptions and source links.",
     `<p><a href="/agents.json">JSON catalog ↗</a> · <a href="/llms.txt">Plain text index ↗</a> · <a href="/coverage.json">Supported locations and dates ↗</a></p>
+ <h2>Choose a tool before loading its schema</h2><p>Read the <a href="/agents/tools.json">compact index</a>, then follow one schema link for input fields, output, a sample call and the REST body. <a href="/agents/tools/debt_yield.json">See debt yield</a>.</p><p><a href="https://github.com/rizwantedx-dot/calculator-mcp-server/tree/main/integrations">Get the plugin, agent skill, Python and JavaScript clients, n8n workflow and Make blueprint</a></p>
  <h2 id="rest">REST for n8n, Make and custom agents</h2><p>Import the <a href="/openapi.json">OpenAPI 3.1 specification</a> or use an HTTP request action. Choose POST, no authentication and a JSON body. Replace the tool name in the path to choose another calculation. Send only the arguments, without a JSON-RPC wrapper.</p>
  ${code("curl -X POST " + origin + "/api/debt_yield -H 'Content-Type: application/json' -d '" + JSON.stringify(examples.debt_yield) + "'", "Copy curl")}
  <p>Read <code>result.debt_yield_percent</code> for 8 and <code>citation.url</code> for the method. For an invalid input, read the 400 response message before retrying. For 429, wait the number of seconds in Retry-After. The MCP and REST interfaces share one quota.</p>

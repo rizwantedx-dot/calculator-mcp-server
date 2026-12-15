@@ -168,7 +168,7 @@ export function registerAdditions(server: Calculators) {
       title: "Claude Token Cost",
       annotations,
       description:
-        "Estimate standard direct Claude API cost in USD across requests using disjoint token counts. No message text required.",
+        "Estimate standard direct Claude API cost in USD across requests using disjoint token counts. Exclude subscriptions. Send counts only.",
       inputSchema: z.strictObject({
         model: z.enum([
           "claude-haiku-4-5",
