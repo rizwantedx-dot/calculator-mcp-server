@@ -84,7 +84,13 @@ export function createApp(
       res.status(503).json({ status: "unavailable" });
     }
   });
-  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
+  app.get("/favicon.ico", (_, res) => res.redirect(301, "/icon.svg"));
+  // ponytail: 1-day cache without hashed filenames; add version query strings before raising it
+  app.use(
+    express.static(fileURLToPath(new URL("../public", import.meta.url)), {
+      maxAge: "1d",
+    }),
+  );
   const port = process.env.PORT ?? 8788;
   const origins = [
     publicOrigin(),
@@ -136,14 +142,12 @@ export function createApp(
       standardHeaders: true,
       legacyHeaders: false,
       handler: (_, res) =>
-        res
-          .status(429)
-          .json({
-            error: "rate_limited",
-            message:
-              "Too many requests from this IP. Wait for Retry-After before trying again.",
-            retry_after_seconds: Number(res.get("Retry-After") || 60),
-          }),
+        res.status(429).json({
+          error: "rate_limited",
+          message:
+            "Too many requests from this IP. Wait for Retry-After before trying again.",
+          retry_after_seconds: Number(res.get("Retry-After") || 60),
+        }),
     }),
   );
   app.post(["/mcp", "/api/:tool"], async (req, res) => {
@@ -213,13 +217,10 @@ export function createApp(
     await transport.handleRequest(req, res, req.body);
   });
   app.all("/api/:tool", (_, res) =>
-    res
-      .set("Allow", "POST")
-      .status(405)
-      .json({
-        error: "method_not_allowed",
-        message: "POST a JSON object. See /openapi.json.",
-      }),
+    res.set("Allow", "POST").status(405).json({
+      error: "method_not_allowed",
+      message: "POST a JSON object. See /openapi.json.",
+    }),
   );
   app.all("/mcp", (_, res) => {
     res.set("Allow", "POST").sendStatus(405);
@@ -227,17 +228,24 @@ export function createApp(
   const errors: express.ErrorRequestHandler = (err, _req, res, _next) => {
     if (!res.headersSent) {
       const code = [400, 413, 415].includes(err.status) ? err.status : 500;
-      res
-        .status(code)
-        .json({
-          error: code === 500 ? "internal_error" : "invalid_request",
-          message:
-            code === 500
-              ? "Request failed."
-              : 'Expected a JSON object under 32 KB. Example: {"amount":250,"county":"Franklin"}',
-        });
+      res.status(code).json({
+        error: code === 500 ? "internal_error" : "invalid_request",
+        message:
+          code === 500
+            ? "Request failed."
+            : 'Expected a JSON object under 32 KB. Example: {"amount":250,"county":"Franklin"}',
+      });
     }
   };
+  app.use((req, res) => {
+    res.status(404);
+    if (!req.accepts("html")) return res.json({ error: "not_found" });
+    res
+      .type("html")
+      .send(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | Calculator MCP</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"></head><body><main class="guide editorial"><h1>Page not found</h1><p>That address does not exist. Try one of these instead:</p><ul><li><a href="/">Calculator MCP home</a></li><li><a href="/tools/">All calculators</a></li><li><a href="/blog/">Blog and guides</a></li><li><a href="/agents/">Developer quick start</a></li></ul></main></body></html>',
+      );
+  });
   app.use(errors);
   return { app, close: () => db.close() };
 }

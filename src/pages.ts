@@ -1,4 +1,4 @@
-import {outcomes} from "./tools.js";
+import { outcomes } from "./tools.js";
 import { calculatorForm, install } from "./widgets.js";
 import { library, csv } from "./library.js";
 import { discovery } from "./discovery.js";
@@ -42,7 +42,21 @@ export function pages(app: Express) {
       root = origin + "/",
       key = Object.keys(guides).find((k) => toolPath(k) === path);
     const graph: object[] = [
-      { "@type": "WebSite", "@id": root + "#site", name: brand, url: root },
+      {
+        "@type": "WebSite",
+        "@id": root + "#site",
+        name: brand,
+        url: root,
+        publisher: { "@id": root + "#org" },
+      },
+      {
+        "@type": "Organization",
+        "@id": root + "#org",
+        name: brand,
+        url: root,
+        logo: origin + "/icon.svg",
+        sameAs: [repo],
+      },
       {
         "@type": path === "/" ? "CollectionPage" : "WebPage",
         "@id": url + "#page",
@@ -86,6 +100,18 @@ export function pages(app: Express) {
         },
       );
     }
+    if (key)
+      graph.push({
+        "@type": "WebApplication",
+        "@id": url + "#app",
+        name: guides[key][0],
+        url,
+        applicationCategory: "UtilitiesApplication",
+        operatingSystem: "Web",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+        publisher: { "@id": root + "#org" },
+      });
     if (key)
       graph.push({
         "@type": "BreadcrumbList",
@@ -206,7 +232,7 @@ export function pages(app: Express) {
   const cards = Object.entries(tools)
     .map(
       ([key, [group, site, desc]]) =>
-        `<article id="${key}" data-outcome="${escape(key==="debt_yield"?"8% debt yield":outcomes[key])}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${new URL("https://" + site).hostname.replace(/^www\./, "")}</small><div class="row"><button data-example="${escape(questions[key])}">Use in AI ↗</button><a href="${toolPath(key)}">Method</a><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Calculator ↗</a></div></article>`,
+        `<article id="${key}" data-outcome="${escape(key === "debt_yield" ? "8% debt yield" : outcomes[key])}" data-keywords="${keywords[key]}" data-group="${group}"><div class="label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[group]}"/></svg>${group}</div><h3>${escape(guides[key][0])}</h3><p>${escape(desc)}</p><small>${new URL("https://" + site).hostname.replace(/^www\./, "")}</small><div class="row"><button data-example="${escape(questions[key])}">Use in AI ↗</button><a href="${toolPath(key)}">Method</a><a class="open" href="${link(key)}" target="_blank" rel="noopener noreferrer">Calculator ↗</a></div></article>`,
     )
     .join("");
   const render = (playground: string) =>
@@ -305,6 +331,23 @@ export function pages(app: Express) {
       }</ul><p>Calculator MCP · Method v${version} · Reviewed December ${["west_virginia_paycheck", "new_jersey_paycheck", "claude_token_cost"].includes(key) ? 15 : 14}, 2026</p><p>Use this page to cite the calculation method. It contains no saved user inputs or personalized results.</p>${reading.related(key)}`,
     );
   }
+  page(
+    "/tools/",
+    "All calculators",
+    "Every Calculator MCP calculator, grouped by topic, with its formula, worked example and sources.",
+    [...new Set(Object.values(tools).map((t) => t[0]))]
+      .map(
+        (group) =>
+          `<h2>${escape(group)}</h2><ul>${Object.keys(tools)
+            .filter((k) => tools[k][0] === group)
+            .map(
+              (k) =>
+                `<li><a href="${toolPath(k)}">${escape(searchTitles[k] ?? guides[k][0])}</a> — ${escape(tools[k][2])}</li>`,
+            )
+            .join("")}</ul>`,
+      )
+      .join(""),
+  );
   page(
     "/changelog/",
     "Calculator MCP changelog",
